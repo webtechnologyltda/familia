@@ -2,51 +2,52 @@
 
 namespace App\Filament\Resources;
 
+use App\Actions\CancelFamilyRegistration;
 use App\Enums\FormaPagamento;
 use App\Enums\StatusInscricao;
-use App\Filament\Resources\CampistaResource\CampistaExport;
+use App\Filament\Actions\ExportRegistrationData;
 use App\Filament\Resources\CampistaResource\CampistaForm;
 use App\Filament\Resources\CampistaResource\CampistaTable;
 use App\Filament\Resources\CampistaResource\Pages;
 use App\Models\Campista;
-use BezhanSalleh\FilamentShield\Contracts\HasShieldPermissions;
-use Carbon\Carbon;
-use Filament\Forms\Components\Builder;
-use Filament\Forms\Components\Builder\Block;
+use App\Support\FamilyRegistration;
+use Filament\Actions\Action;
+use Filament\Actions\EditAction;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Form;
+use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
+use Filament\Schemas\Schema;
 use Filament\Tables;
-use Filament\Tables\Actions\Action;
-use Filament\Tables\Actions\EditAction;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Grouping\Group;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
-use Maatwebsite\Excel\Excel;
-use pxlrbt\FilamentExcel\Actions\Tables\ExportBulkAction;
-use pxlrbt\FilamentExcel\Exports\ExcelExport;
-use Tapp\FilamentAuditing\RelationManagers\AuditsRelationManager;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Str;
 
-class CampistaResource extends Resource implements HasShieldPermissions
+class CampistaResource extends Resource
 {
     protected static ?string $model = Campista::class;
 
-    protected static ?string $navigationIcon = 'clarity-file-group-line';
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-document-text';
 
-    protected static ?string $navigationGroup = 'Gestão Acampamento';
+    protected static string|\UnitEnum|null $navigationGroup = 'Gestão Acampamento';
 
-    protected static ?string $label = 'Inscrição';
-    protected static ?string $pluralLabel = 'Inscrições';
+    protected static ?string $recordTitleAttribute = 'nome';
 
-    public static function form(Form $form): Form
+    protected static ?string $label = 'Família';
+
+    protected static ?string $pluralLabel = 'Famílias';
+
+    public static function form(Schema $form): Schema
     {
         return $form
             ->schema([
-                ...CampistaForm::getFormResource()
+                ...CampistaForm::getFormResource(),
             ]);
     }
 
@@ -74,7 +75,7 @@ class CampistaResource extends Resource implements HasShieldPermissions
                     ->label('Presença')
                     ->placeholder('Todos')
                     ->trueLabel('Presensas confirmadas')
-                    ->falseLabel('Presenças pendentes')
+                    ->falseLabel('Presenças pendentes'),
 
             ])
             ->groups([
@@ -91,49 +92,55 @@ class CampistaResource extends Resource implements HasShieldPermissions
             ->deferLoading()
             ->striped()
             ->recordUrl(
-                fn(Model $record): string => route('filament.admin.resources.campistas.view', ['record' => $record]),
+                fn (Model $record): string => route('filament.admin.resources.campistas.view', ['record' => $record]),
             )
             ->actions([
-                Action::make('Pago')
-                    ->action(fn(Campista $record, array $data) => $record->update([
+                Action::make('convite')
+                    ->label('Convite da lista de espera')
+                    ->visible(fn (Campista $record) => $record->status === StatusInscricao::Espera && auth()->user()->can('update', $record))
+                    ->modalSubmitAction(false)
+                    ->modalContent(function (Campista $record) {
+                        abort_unless(auth()->user()->can('update', $record), 403);
+                        $record->newQuery()->whereKey($record->id)->whereNull('invitation_key')->update(['invitation_key' => (string) Str::uuid()]);
+                        $key = $record->refresh()->invitation_key;
 
-                        $form_temp =  $record->form_data,
-                        $form_temp['comprovante_nome'] = $data['comprovante_nome'],
-                        $form_temp['comprovante'] = $data['comprovante'],
-                        'status' => StatusInscricao::Pago->value,
-                        'dia_pagamento' => Carbon::now(),
+                        return view('filament.invitation-link', ['url' => URL::temporarySignedRoute('family.invitation', now()->addDays(2), ['family' => $record, 'key' => $key])]);
+                    }),
+                Action::make('Pago')
+                    ->action(fn (Campista $record, array $data) => FamilyRegistration::save($record, [
+                        'form_data' => Arr::only($data, ['comprovante_nome', 'comprovante']),
+                        'status' => StatusInscricao::Pago,
+                        'dia_pagamento' => now(),
                         'forma_pagamento' => $data['forma_pagamento'],
                         'observacoes' => $data['observacoes'],
-                        'form_data'=>  $form_temp,
                     ]))
-                    ->visible(fn(Campista $record) => $record->status == StatusInscricao::Pendente && auth()->user()->can('update', $record))
+                    ->visible(fn (Campista $record) => $record->status == StatusInscricao::Pendente && auth()->user()->can('update', $record))
                     ->requiresConfirmation()
-                    ->fillForm(fn(Campista $record): array => [
+                    ->fillForm(fn (Campista $record): array => [
                         'observacoes' => $record->observacoes,
                     ])
                     ->form([
                         Select::make('forma_pagamento')
                             ->columnSpan(2)
-                            ->options(FormaPagamento::class),
+                            ->options(FormaPagamento::class)->required(),
                         Textarea::make('observacoes')
                             ->label('Observação')
                             ->rows(5)
                             ->columnSpan(2),
                         TextInput::make('comprovante_nome')
-                                            ->label('Nome Comprovante'),
+                            ->label('Nome Comprovante'),
                         FileUpload::make('comprovante')
-                                            ->placeholder( 'Tamanho max.: 2MB')
-                                            ->hint('Tamanho máximo: 2MB')
-                                            ->label('Documento')
-                                            ->downloadable()
-                                            ->openable()
-                                            ->multiple()
-                                            ->maxSize(2048)
-                                            ->uploadingMessage('Carregando...')
-                                            ->acceptedFileTypes(['application/pdf', 'image/*'])
-                                            ->previewable(true)
-                                            ->columnSpan(2),
-
+                            ->placeholder('Tamanho max.: 2MB')
+                            ->hint('Tamanho máximo: 2MB')
+                            ->label('Documento')
+                            ->downloadable()
+                            ->openable()
+                            ->multiple()
+                            ->maxSize(2048)
+                            ->uploadingMessage('Carregando...')
+                            ->acceptedFileTypes(['application/pdf', 'image/*'])
+                            ->previewable(true)
+                            ->columnSpan(2),
 
                     ])
                     ->color('warning')
@@ -143,11 +150,11 @@ class CampistaResource extends Resource implements HasShieldPermissions
                     ->icon('heroicon-s-credit-card'),
 
                 Action::make('Presença')
-                    ->action(fn(Campista $record) => $record->update([
+                    ->action(fn (Campista $record) => $record->update([
                         'presenca' => true,
                     ]))
                     ->modalHeading('Confirmar Presença no Acampamento')
-                    ->visible(fn(Campista $record) => !$record->presenca && $record->status == StatusInscricao::Pago && auth()->user()->can('update', $record))
+                    ->visible(fn (Campista $record) => ! $record->presenca && $record->status == StatusInscricao::Pago && auth()->user()->can('update', $record))
                     ->requiresConfirmation()
                     ->color('success')
                     ->iconButton()
@@ -156,11 +163,11 @@ class CampistaResource extends Resource implements HasShieldPermissions
                     ->modalIcon('heroicon-o-hand-thumb-up'),
 
                 Action::make('Remover Presença')
-                    ->action(fn(Campista $record) => $record->update([
+                    ->action(fn (Campista $record) => $record->update([
                         'presenca' => false,
                     ]))
                     ->modalHeading('Remover Presença no Acampamento')
-                    ->visible(fn(Campista $record) => $record->presenca && $record->status == StatusInscricao::Pago && auth()->user()->can('update', $record))
+                    ->visible(fn (Campista $record) => $record->presenca && $record->status == StatusInscricao::Pago && auth()->user()->can('update', $record))
                     ->requiresConfirmation()
                     ->color('danger')
                     ->iconButton()
@@ -169,19 +176,17 @@ class CampistaResource extends Resource implements HasShieldPermissions
                     ->modalIcon('heroicon-o-hand-thumb-down'),
 
                 Action::make('Cancelar')
-                    ->action(fn(Campista $record, array $data) => $record->update([
-                        'status' => StatusInscricao::Cancelado->value,
-                        'observacoes' => $data['observacoes'],
-                    ]))
-                    ->visible(fn(Campista $record) => $record->status == StatusInscricao::Pendente || $record->status == StatusInscricao::Pago && auth()->user()->can('update', $record))
+                    ->action(fn (Campista $record, array $data) => CancelFamilyRegistration::execute($record, $data['observacoes'], (bool) ($data['estornar'] ?? false)))
+                    ->visible(fn (Campista $record) => $record->status !== StatusInscricao::Cancelado && auth()->user()->can('update', $record))
                     ->requiresConfirmation()
                     ->color('danger')
                     ->iconButton()
                     ->tooltip('Cancelar Inscrição')
-                    ->fillForm(fn(Campista $record): array => [
+                    ->fillForm(fn (Campista $record): array => [
                         'observacoes' => $record->observacoes,
                     ])
                     ->form([
+                        Toggle::make('estornar')->label('Registrar estorno da cobrança paga')->visible(fn (Campista $record) => $record->status === StatusInscricao::Pago)->default(false),
                         Textarea::make('observacoes')
                             ->label('Observação')
                             ->placeholder('Motivo do Cancelamento')
@@ -191,27 +196,19 @@ class CampistaResource extends Resource implements HasShieldPermissions
                     ->icon('heroicon-s-arrow-left-on-rectangle')
                     ->icon('heroicon-s-arrow-left-on-rectangle'),
                 EditAction::make()
-                    ->label('Editar')
+                    ->label('Editar'),
             ])
             ->paginationPageOptions([5, 10, 30, 50])
             ->extremePaginationLinks()
             ->defaultSort('id', 'desc')
             ->bulkActions([
-                ExportBulkAction::make()
-                    ->visible(fn(): bool => auth()->user()->can('export', Campista::class))
-                    ->exports([
-                        ExcelExport::make()->withColumns([
-                            ...CampistaExport::getExportColumns()
-                        ])->askForFilename('campista' . Carbon::now()->format('YmdHis'), 'Informe o nome do arquivo')
-                            ->askForWriterType(Excel::XLSX, label: 'Tipo'),
-                    ])->label('Exportar para Excel'),
+                ExportRegistrationData::make(),
             ]);
     }
 
     public static function getRelations(): array
     {
         return [
-            AuditsRelationManager::class,
         ];
     }
 

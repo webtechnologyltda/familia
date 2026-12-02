@@ -3,11 +3,13 @@
 namespace App\Filament\Resources\UserResource\RelationManagers;
 
 use App\Enums\RoleEnum;
+use Filament\Actions\AttachAction;
+use Filament\Actions\DetachAction;
 use Filament\Forms\Components\Select;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables;
-use Filament\Tables\Actions\AttachAction;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 
 class RolesRelationManager extends RelationManager
 {
@@ -17,13 +19,17 @@ class RolesRelationManager extends RelationManager
 
     protected static ?string $label = 'Grupo de Permissão';
 
+    public static function canViewForRecord(Model $ownerRecord, string $pageClass): bool
+    {
+        return auth()->user()?->hasRole('Super Administrador') ?? false;
+    }
+
     public function table(Table $table): Table
     {
         return $table
             ->recordTitleAttribute('name')
             ->columns([
                 Tables\Columns\TextColumn::make('name')
-                    ->formatStateUsing(fn ($record) => RoleEnum::getRoleEnumDescriptionById($record->id))
                     ->label('Grupo de Permissão'),
             ])
             ->filters([
@@ -37,13 +43,13 @@ class RolesRelationManager extends RelationManager
                     ->preloadRecordSelect(),
             ])
             ->actions([
-                Tables\Actions\DetachAction::make()
+                DetachAction::make()
                     ->hidden(fn ($record) => ($record->id === RoleEnum::Financeiro->value
                         && ($record->user_id === auth()->user()->id || $record->user_id === 1))),
             ])
             ->bulkActions([])
             ->emptyStateActions([
-                Tables\Actions\AttachAction::make()->preloadRecordSelect(),
+                AttachAction::make()->preloadRecordSelect(),
             ]);
     }
 }

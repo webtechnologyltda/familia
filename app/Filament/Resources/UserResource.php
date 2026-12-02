@@ -2,33 +2,33 @@
 
 namespace App\Filament\Resources;
 
-use App\Enums\RoleEnum;
 use App\Filament\Resources\UserResource\Pages;
 use App\Models\User;
-use BezhanSalleh\FilamentShield\Contracts\HasShieldPermissions;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\CreateAction;
+use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\EditAction;
 use Filament\Forms\Components\DatePicker;
-use Filament\Forms\Components\Grid;
 use Filament\Forms\Components\Placeholder;
-use Filament\Forms\Components\Section;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Form;
 use Filament\Resources\Resource;
-use Filament\Support\Colors\Color;
+use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Schema;
 use Filament\Tables;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use STS\FilamentImpersonate\Tables\Actions\Impersonate;
 
 class UserResource extends Resource
 {
     protected static ?string $model = User::class;
 
-    protected static ?string $navigationIcon = 'heroicon-o-users';
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-users';
 
-    protected static ?string $navigationGroup = 'Administrativo';
+    protected static string|\UnitEnum|null $navigationGroup = 'Administrativo';
 
     protected static ?string $navigationLabel = 'Usuários';
 
@@ -38,7 +38,7 @@ class UserResource extends Resource
 
     protected static ?string $slug = 'users';
 
-    public static function form(Form $form): Form
+    public static function form(Schema $form): Schema
     {
         return $form
             ->schema([
@@ -77,8 +77,8 @@ class UserResource extends Resource
 
                                 TextInput::make('password')
                                     ->password()
-                                    ->hidden(fn (string $context): bool => $context !== 'create')
-                                    ->required(fn (string $context): bool => $context === 'create')
+                                    ->hidden(fn (string $operation): bool => $operation !== 'create')
+                                    ->required(fn (string $operation): bool => $operation === 'create')
                                     ->placeholder('Senha')
                                     ->rule('confirmed')
                                     ->label('Senha')
@@ -89,8 +89,8 @@ class UserResource extends Resource
                                     ]),
 
                                 TextInput::make('password_confirmation')
-                                    ->hidden(fn (string $context): bool => $context !== 'create')
-                                    ->required(fn (string $context): bool => $context === 'create')
+                                    ->hidden(fn (string $operation): bool => $operation !== 'create')
+                                    ->required(fn (string $operation): bool => $operation === 'create')
                                     ->placeholder('Confirmação de Senha')
                                     ->label('Confirmação de Senha')
                                     ->password()
@@ -131,15 +131,8 @@ class UserResource extends Resource
                     ->toggleable()
                     ->searchable()
                     ->label('E-mail'),
-                Tables\Columns\TextColumn::make('roles.id')
-                    ->formatStateUsing(fn (string $state): string => RoleEnum::getRoleEnumDescriptionById(intval($state)))
+                Tables\Columns\TextColumn::make('roles.name')
                     ->label('Perfis')
-                    ->color(fn (string $state): string => match (RoleEnum::getRoleEnum(intval($state))) {
-                        RoleEnum::SuperAdministrador => 'danger',
-                        RoleEnum::Financeiro => 'warning',
-                        RoleEnum::UsuarioComum => 'primary',
-                        default => 'gray',
-                    })
                     ->limitList(2)
                     ->badge(),
             ])
@@ -169,19 +162,15 @@ class UserResource extends Resource
                     }),
             ])
             ->actions([
-                Impersonate::make()
-                    ->visible(fn() => auth()->user()->isSuperAdmin())
-                    ->label('Simular acesso do usuário')
-                    ->color(Color::Amber),
-                Tables\Actions\EditAction::make(),
+                EditAction::make(),
             ])
             ->bulkActions([
-                Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
+                BulkActionGroup::make([
+                    DeleteBulkAction::make(),
                 ]),
             ])
             ->emptyStateActions([
-                Tables\Actions\CreateAction::make(),
+                CreateAction::make(),
             ])
             ->deferLoading()
             ->striped()

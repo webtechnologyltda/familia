@@ -6,7 +6,7 @@ use Filament\Support\Contracts\HasColor;
 use Filament\Support\Contracts\HasIcon;
 use Filament\Support\Contracts\HasLabel;
 
-enum LiberacaoInscricoesStatusEnum : int implements HasColor, HasLabel, HasIcon
+enum LiberacaoInscricoesStatusEnum: int implements HasColor, HasIcon, HasLabel
 {
     case LIBERADO = 0;
     case TRANCADO = 1;
@@ -25,9 +25,9 @@ enum LiberacaoInscricoesStatusEnum : int implements HasColor, HasLabel, HasIcon
     public function getIcon(): ?string
     {
         return match ($this) {
-            self::LIBERADO => 'fas-lock-open',
-            self::TRANCADO => 'fas-lock',
-            self::ENCERRADO => 'fas-flag-checkered',
+            self::LIBERADO => 'heroicon-o-document-text',
+            self::TRANCADO => 'heroicon-o-document-text',
+            self::ENCERRADO => 'heroicon-o-document-text',
         };
     }
 

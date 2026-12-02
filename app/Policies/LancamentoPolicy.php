@@ -2,8 +2,8 @@
 
 namespace App\Policies;
 
-use App\Models\User;
 use App\Models\Lancamento;
+use App\Models\User;
 use Illuminate\Auth\Access\HandlesAuthorization;
 
 class LancamentoPolicy
@@ -104,5 +104,10 @@ class LancamentoPolicy
     public function reorder(User $user): bool
     {
         return $user->can('{{ Reorder }}');
+    }
+
+    public function export(User $user): bool
+    {
+        return $user->can('export_lancamento');
     }
 }

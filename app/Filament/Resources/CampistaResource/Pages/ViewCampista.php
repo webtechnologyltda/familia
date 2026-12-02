@@ -4,19 +4,18 @@ namespace App\Filament\Resources\CampistaResource\Pages;
 
 use App\Filament\Resources\CampistaResource;
 use App\Filament\Resources\CampistaResource\CampistaForm;
-use Filament\Actions;
-use Filament\Forms\Form;
 use Filament\Resources\Pages\ViewRecord;
+use Filament\Schemas\Schema;
 
 class ViewCampista extends ViewRecord
 {
     protected static string $resource = CampistaResource::class;
 
-    public function form(Form $form): Form
+    public function form(Schema $form): Schema
     {
         return $form
             ->schema([
-                ...CampistaForm::getFormResource()
+                ...CampistaForm::getFormResource(),
             ]);
     }
 }

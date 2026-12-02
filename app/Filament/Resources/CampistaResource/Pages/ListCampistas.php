@@ -6,9 +6,8 @@ use App\Enums\StatusInscricao;
 use App\Filament\Resources\CampistaResource;
 use App\Models\Campista;
 use Filament\Actions;
-use Filament\Resources\Components\Tab;
 use Filament\Resources\Pages\ListRecords;
-use Hydrat\TableLayoutToggle\Concerns\HasToggleableTable;
+use Filament\Schemas\Components\Tabs\Tab;
 use Illuminate\Database\Eloquent\Builder;
 
 class ListCampistas extends ListRecords
@@ -19,8 +18,8 @@ class ListCampistas extends ListRecords
     {
         return [
             Actions\CreateAction::make()
-            ->icon('heroicon-s-plus')
-            ->label('Criar inscrição'),
+                ->icon('heroicon-s-plus')
+                ->label('Criar inscrição'),
         ];
     }
 
@@ -28,8 +27,9 @@ class ListCampistas extends ListRecords
     {
         return [
             'Todas' => Tab::make()
-            ->icon('eos-all-inclusive')
-            ->badge(Campista::count()),
+                ->icon('heroicon-o-document-text')
+                ->badge(Campista::count()),
+            'Lista de espera' => Tab::make()->modifyQueryUsing(fn (Builder $query) => $query->where('status', StatusInscricao::Espera)),
             StatusInscricao::Pendente->name => Tab::make()
                 ->icon(StatusInscricao::Pendente->getIcon())
                 ->badge(Campista::where('status', StatusInscricao::Pendente)->count())

@@ -35,7 +35,7 @@
                         <p class="text-white text-center text-sm">Favorecido<br> Diocese de Blumenau<br>
                             03.925.280/0035-86 <br>Instituição: CC da Foz do Rio Itajaí Açu</p>
                         <p class="text-white text-center text-2xl mt-8 font-bangers">Valor da Inscrição<br></br>
-                            <span class="text-yellow-500 font-bold text-4xl text-center text-md mt-0">R$ 80,00</span><br><br><br>
+                            <span class="text-yellow-500 font-bold text-4xl text-center text-md mt-0">R$ {{ number_format($this->settings['valor_equipe_interna'] / 100, 2, ',', '.') }}</span><br><br><br>
                             <span class="text-yellow-500 font-bold text-2xl text-center text-md mt-4">POR PESSOA, REALIZAR O PIX COM VALOR TOTAL DA FAMÍLIA</span>
                         </p>
                         <p class="text-center  text-red-600 xl:text-md ">Obrigatório <br> Enviar o  comprovante para o atendente.  </p>
@@ -102,4 +102,5 @@
             </div>
         </section>
     @endif
+    <x-filament-actions::modals />
 </div>

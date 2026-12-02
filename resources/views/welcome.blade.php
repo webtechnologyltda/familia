@@ -6,6 +6,7 @@
     <title>{{config('app.name')}}</title>
     <link rel="icon" type="image/png" href="{{ asset('img/logo_sem_nome.png') }}">
     @filamentStyles
+    <link rel="stylesheet" href="{{ asset('css/filament/filament/app.css') }}">
     @livewireStyles
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>

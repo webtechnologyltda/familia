@@ -3,17 +3,16 @@
 namespace App\Filament\Resources\EquipeTrabalhoResource\Pages;
 
 use App\Filament\Resources\EquipeTrabalhoResource;
-use Filament\Actions;
+use App\Support\FamilyRegistration;
 use Filament\Resources\Pages\EditRecord;
+use Illuminate\Database\Eloquent\Model;
 
 class EditEquipeTrabalho extends EditRecord
 {
     protected static string $resource = EquipeTrabalhoResource::class;
 
-    protected function getHeaderActions(): array
+    protected function handleRecordUpdate(Model $record, array $data): Model
     {
-        return [
-            Actions\DeleteAction::make(),
-        ];
+        return FamilyRegistration::save($record, $data);
     }
 }

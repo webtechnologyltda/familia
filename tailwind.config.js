@@ -1,10 +1,8 @@
 /** @type {import('tailwindcss').Config} */
-import preset from './vendor/filament/support/tailwind.config.preset'
 import colors from "tailwindcss/colors.js";
 
 export default {
     darkMode: ['variant', '&:not(.light *)'],
-    presets: [preset],
     content: [
         './app/**/*.php',
         './resources/**/*.html',
@@ -12,7 +10,6 @@ export default {
         './resources/**/*.php',
         './vendor/filament/**/*.blade.php',
         './app/Filament/**/*.php',
-        './vendor/awcodes/filament-tiptap-editor/resources/**/*.blade.php',
     ],
     theme: {
         extend: {

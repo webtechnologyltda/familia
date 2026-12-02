@@ -2,8 +2,8 @@
 
 namespace App\Policies;
 
-use App\Models\User;
 use App\Models\EquipeTrabalho;
+use App\Models\User;
 use Illuminate\Auth\Access\HandlesAuthorization;
 
 class EquipeTrabalhoPolicy
@@ -104,5 +104,10 @@ class EquipeTrabalhoPolicy
     public function reorder(User $user): bool
     {
         return $user->can('{{ Reorder }}');
+    }
+
+    public function export(User $user): bool
+    {
+        return $user->can('export_equipe_trabalho');
     }
 }

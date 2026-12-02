@@ -3,35 +3,63 @@
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\TriboResource\Pages;
-use App\Filament\Resources\TriboResource\RelationManagers;
 use App\Models\Tribo;
-use BezhanSalleh\FilamentShield\Contracts\HasShieldPermissions;
+use App\Support\Tribes\TribeColor;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\EditAction;
+use Filament\Forms\Components\ColorPicker;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Form;
 use Filament\Resources\Resource;
-use Filament\Tables;
+use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
-use Tapp\FilamentAuditing\RelationManagers\AuditsRelationManager;
+use Illuminate\Support\HtmlString;
 
-class TriboResource extends Resource implements HasShieldPermissions
+class TriboResource extends Resource
 {
     protected static ?string $model = Tribo::class;
 
-    protected static ?string $navigationIcon = 'heroicon-s-flag';
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-s-flag';
 
-    protected static ?string $navigationGroup = 'Gestão Acampamento';
+    protected static string|\UnitEnum|null $navigationGroup = 'Gestão Acampamento';
 
-    public static function form(Form $form): Form
+    protected static ?string $label = 'Tribo';
+
+    protected static ?string $pluralLabel = 'Tribos';
+
+    protected static ?string $navigationLabel = 'Tribos';
+
+    #[\Override]
+    public static function form(Schema $schema): Schema
     {
-        return $form
-            ->schema([
+        return $schema
+            ->columns([
+                'default' => 1,
+                'lg' => 4,
+            ])
+            ->components([
                 TextInput::make('cor')
-                    ->label('Cor da Tribo')
+                    ->label('Nome da tribo')
+                    ->maxLength(255)
                     ->required()
+                    ->columnSpan([
+                        'default' => 1,
+                        'lg' => 3,
+                    ]),
+
+                ColorPicker::make('cor_hex')
+                    ->label('Cor da tribo')
+                    ->default(TribeColor::FALLBACK)
+                    ->required()
+                    ->columnSpan([
+                        'default' => 1,
+                        'lg' => 1,
+                    ]),
             ]);
     }
 
+    #[\Override]
     public static function table(Table $table): Table
     {
         return $table
@@ -39,28 +67,41 @@ class TriboResource extends Resource implements HasShieldPermissions
                 TextColumn::make('id')
                     ->label('Código'),
                 TextColumn::make('cor')
-                    ->label('Cor da Tribo'),
+                    ->label('Tribo'),
+                TextColumn::make('cor_hex')
+                    ->label('Cor')
+                    ->formatStateUsing(fn (?string $state, Tribo $record): HtmlString => new HtmlString(sprintf(
+                        '<span style="display:inline-flex;align-items:center;gap:.5rem;"><span style="width:1rem;height:1rem;border-radius:999px;border:1px solid rgba(148,163,184,.45);background:%s;"></span><span>%s</span></span>',
+                        e(TribeColor::resolve($state, $record->cor)),
+                        e(TribeColor::resolve($state, $record->cor)),
+                    )))
+                    ->html(),
             ])
             ->filters([
                 //
             ])
             ->actions([
-                Tables\Actions\EditAction::make(),
+                EditAction::make()
+                    ->iconButton()
+                    ->tooltip('Editar'),
             ])
             ->bulkActions([
-                Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
+                BulkActionGroup::make([
+                    DeleteBulkAction::make(),
                 ]),
             ]);
     }
 
+    #[\Override]
     public static function getRelations(): array
     {
         return [
-            AuditsRelationManager::class,
+            TriboResource\RelationManagers\CampistasRelationManager::class,
+            TriboResource\RelationManagers\EquipeTrabalhosRelationManager::class,
         ];
     }
 
+    #[\Override]
     public static function getPages(): array
     {
         return [
@@ -70,6 +111,7 @@ class TriboResource extends Resource implements HasShieldPermissions
         ];
     }
 
+    /** @return list<string> */
     public static function getPermissionPrefixes(): array
     {
         return [

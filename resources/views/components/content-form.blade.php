@@ -39,9 +39,9 @@
                     <p class="text-white text-center text-sm">Favorecido<br> Diocese de Blumenau<br>
                         03.925.280/0035-86 <br>Instituição: CC da Foz do Rio Itajaí Açu</p>
                     <p class="text-white text-center text-2xl mt-8 font-bangers">Valor da Inscrição<br></br>
-                        <span class="text-yellow-500 font-bold text-4xl text-center text-md mt-0">R$ 200,00</span>
+                        <span class="text-yellow-500 font-bold text-4xl text-center text-md mt-0">R$ {{ number_format($settings->valor_acampamento / 100, 2, ',', '.') }}</span>
                     </p>
-                    <p class="text-white text-center text-2xl mt-8 font-bangers">POR PESSOA, REALIZAR O PIX COM VALOR TOTAL DA FAIMÍLIA
+                    <p class="text-white text-center text-2xl mt-8 font-bangers">POR PESSOA, REALIZAR O PIX COM VALOR TOTAL DA FAMÍLIA
 
                     </p>
 

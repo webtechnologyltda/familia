@@ -2,89 +2,31 @@
 
 namespace App\Filament\Widgets;
 
-use App\Enums\StatusInscricao;
 use App\Models\Campista;
-use BezhanSalleh\FilamentShield\Traits\HasWidgetShield;
-use Leandrocfe\FilamentApexCharts\Widgets\ApexChartWidget;
+use Filament\Widgets\ChartWidget;
 
-class InscriptionsByCityChart extends ApexChartWidget
+class InscriptionsByCityChart extends ChartWidget
 {
+    protected ?string $heading = 'Inscrições por cidade';
 
-    use HasWidgetShield;
-    /**
-     * Chart Id
-     */
-    protected static ?string $chartId = 'inscriptionsByCityChart';
-
-    /**
-     * Widget Title
-     */
-    protected static ?string $heading = 'Inscrições por Cidade';
-
-    protected  static ?int $sort  = 1;
-
-    /**
-     * Chart options (series, labels, types, size, animations...)
-     * https://apexcharts.com/docs/options
-     */
-    protected function getOptions(): array
+    public static function canView(): bool
     {
-        $data = $this->getData();
-
-        return [
-            'chart' => [
-                'type' => 'bar',
-                'height' => 300,
-            ],
-            'series' => [
-                [
-                    'name' => 'Número de Inscrições',
-                    'data' => array_values($data),
-                ],
-            ],
-            'xaxis' => [
-                'categories' => array_keys($data),
-                'labels' => [
-                    'style' => [
-                        'fontFamily' => 'inherit',
-                    ],
-                ],
-                'stepSize' => 1,
-                'min' => 0,
-                'floating' => false,
-            ],
-            'yaxis' => [
-                'labels' => [
-                    'style' => [
-                        'fontFamily' => 'inherit',
-                    ],
-                ],
-            ],
-            'colors' => ['#f59e0b'],
-            'plotOptions' => [
-                'bar' => [
-                    'borderRadius' => 3,
-                    'horizontal' => true,
-                ],
-            ],
-        ];
+        return auth()->user()?->can('view_any_campista') ?? false;
     }
 
-    public function getData(): array
+    protected function getType(): string
     {
-        $data = Campista::select('form_data')
-            ->where('status', '<>', StatusInscricao::Cancelado->value)
-            ->get();
-        $cities = [];
-        foreach ($data as $value) {
-            if (array_key_exists($value->form_data['cidade'].'/'.$value->form_data['estado'], $cities)) {
-                $cities[$value->form_data['cidade'].'/'.$value->form_data['estado']]++;
-            } else {
-                $cities[$value->form_data['cidade'].'/'.$value->form_data['estado']] = 1;
-            }
-        }
-        array_multisort($cities, SORT_DESC, $cities);
+        return 'bar';
+    }
 
-        return $cities;
+    protected function getData(): array
+    {
+        $totals = Campista::query()->select('form_data->cidade as category')
+            ->selectRaw('COUNT(*) as total')->groupBy('category')->pluck('total', 'category');
+
+        return [
+            'labels' => $totals->keys()->all(),
+            'datasets' => [['label' => 'Famílias', 'data' => $totals->values()->all()]],
+        ];
     }
 }

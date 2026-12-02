@@ -1,0 +1,21 @@
+{
+    "agents": [
+        "codex"
+    ],
+    "cloud": true,
+    "guidelines": false,
+    "mcp": false,
+    "packages": [
+        "filament/blueprint"
+    ],
+    "skills": [
+        "infer-conventions",
+        "deploying-to-cloud",
+        "laravel-best-practices",
+        "testing-best-practices",
+        "tailwindcss-development",
+        "filament-security-audit",
+        "planning-filament",
+        "reviewing-filament-plans"
+    ]
+}
