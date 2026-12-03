@@ -150,6 +150,8 @@ class FamilyRegistrationForm
     {
         return [
             CepInput::make('form_data.cep')->label('CEP')->required()
+                ->setActionLabelHidden(true)->inlineSuffix()
+                ->extraAttributes(['class' => 'camp-cep-input'])
                 ->inputMode('numeric')->autocomplete('postal-code')
                 ->regex('/^\d{5}-\d{3}$/')->live(onBlur: true)
                 ->setStreetField('form_data.rua')

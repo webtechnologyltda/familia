@@ -22,6 +22,8 @@ use Illuminate\Session\Middleware\AuthenticateSession;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 
+use Filament\Forms\Components\FileUpload;
+use Jeffgreco13\FilamentBreezy\BreezyCore;
 use Leandrocfe\FilamentApexCharts\FilamentApexChartsPlugin;
 
 class AdminPanelProvider extends PanelProvider
@@ -33,6 +35,34 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('admin')
             ->plugin(FilamentApexChartsPlugin::make())
+            ->plugin(
+                BreezyCore::make()
+                    ->myProfile(
+                        userMenuLabel: 'Meu perfil',
+                        slug: 'meu-perfil',
+                        hasAvatars: true,
+                    )
+                    ->avatarUploadComponent(fn (FileUpload $fileUpload) => $fileUpload
+                        ->label('Foto de perfil')
+                        ->directory(fn () => 'avatars/'.filament()->auth()->id())
+                        ->visibility('public')
+                        ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
+                        ->rule('extensions:jpg,jpeg,png,webp')
+                        ->maxSize(4096)
+                        ->helperText('JPG, PNG ou WebP de até 4 MB.')
+                        ->getUploadedFileUsing(function (FileUpload $component, string $file, $storedFileNames): ?array {
+                            $metadata = $component->getUploadedFile($file, $storedFileNames);
+                            if ($metadata !== null) {
+                                $metadata['url'] = filament()->auth()->user()->getFilamentAvatarUrl();
+                            }
+
+                            return $metadata;
+                        })
+                        ->preventFilePathTampering(allowFilePathUsing: fn (string $file): bool => $file === filament()->auth()->user()?->avatar_url))
+                    ->enableTwoFactorAuthentication(force: false)
+                    ->enableBrowserSessions()
+                    ->enablePasskeys(relyingPartyIcon: '/img/favicon.webp')
+            )
             ->login()
             ->passwordReset()
             ->renderHook(PanelsRenderHook::STYLES_AFTER, fn () => app(Vite::class)('resources/css/familia-panel.css'))

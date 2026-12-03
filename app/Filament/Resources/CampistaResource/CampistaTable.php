@@ -19,6 +19,7 @@ abstract class CampistaTable
                 ->searchable(),
 
             ImageColumn::make('avatar_url')
+                ->disk('public')
                 ->square()
                 ->alignCenter()
                 ->size(60)

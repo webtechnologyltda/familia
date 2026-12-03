@@ -2,11 +2,11 @@
 
 namespace App\Livewire;
 
-use App\Enums\StatusInscricao;
 use App\Filament\Forms\FamilyRegistrationForm;
 use App\Models\EquipeTrabalho;
 use App\Settings\GeneralSettings;
 use App\Support\FamilyRegistration;
+use App\Support\RegistrationConfirmation;
 use Filament\Actions\Concerns\InteractsWithActions;
 use Filament\Actions\Contracts\HasActions;
 use Filament\Schemas\Concerns\InteractsWithSchemas;
@@ -16,7 +16,6 @@ use Filament\Schemas\Schema;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Locked;
-use Livewire\Attributes\Session;
 use Livewire\Component;
 
 class EquipeTrabalhoForm extends Component implements HasActions, HasSchemas
@@ -33,11 +32,8 @@ class EquipeTrabalhoForm extends Component implements HasActions, HasSchemas
     #[Locked]
     public array $settings = [];
 
-    #[Session]
+    #[Locked]
     public bool $inscrito = false;
-
-    #[Session]
-    public bool $espera = false;
 
     public function boot(GeneralSettings $settings): void
     {
@@ -61,18 +57,10 @@ class EquipeTrabalhoForm extends Component implements HasActions, HasSchemas
         if ($this->inscrito) {
             return;
         }
-        $family = FamilyRegistration::save(new EquipeTrabalho, $this->form->getState(), public: true, submissionKey: $this->submissionKey);
-        $this->espera = $family->status === StatusInscricao::Espera;
+        FamilyRegistration::save(new EquipeTrabalho, $this->form->getState(), public: true, submissionKey: $this->submissionKey);
         $this->inscrito = true;
-        $this->dispatch('inscricao-realizada');
-    }
-
-    public function realizarNovaInscricao(): void
-    {
-        $this->inscrito = false;
-        $this->espera = false;
-        $this->submissionKey = (string) Str::uuid();
-        $this->form->fill();
+        RegistrationConfirmation::remember('equipe', false);
+        $this->redirectRoute('inscricao.confirmacao', ['tipo' => 'equipe']);
     }
 
     public function render()

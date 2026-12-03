@@ -7,6 +7,7 @@ use App\Filament\Forms\FamilyRegistrationForm;
 use App\Models\Campista;
 use App\Settings\GeneralSettings;
 use App\Support\FamilyRegistration;
+use App\Support\RegistrationConfirmation;
 use Filament\Actions\Concerns\InteractsWithActions;
 use Filament\Actions\Contracts\HasActions;
 use Filament\Schemas\Concerns\InteractsWithSchemas;
@@ -16,7 +17,6 @@ use Filament\Schemas\Schema;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Locked;
-use Livewire\Attributes\Session;
 use Livewire\Component;
 
 class CampistaForm extends Component implements HasActions, HasSchemas
@@ -33,11 +33,8 @@ class CampistaForm extends Component implements HasActions, HasSchemas
     #[Locked]
     public array $settings = [];
 
-    #[Session]
+    #[Locked]
     public bool $comprado = false;
-
-    #[Session]
-    public bool $espera = false;
 
     public function mount(): void
     {
@@ -57,17 +54,9 @@ class CampistaForm extends Component implements HasActions, HasSchemas
             return;
         }
         $family = FamilyRegistration::save(new Campista, $this->form->getState(), public: true, submissionKey: $this->submissionKey);
-        $this->espera = $family->status === StatusInscricao::Espera;
         $this->comprado = true;
-        $this->dispatch('inscricao-realizada');
-    }
-
-    public function compraNovaPassagem(): void
-    {
-        $this->comprado = false;
-        $this->espera = false;
-        $this->submissionKey = (string) Str::uuid();
-        $this->form->fill();
+        RegistrationConfirmation::remember('familia', $family->status === StatusInscricao::Espera);
+        $this->redirectRoute('inscricao.confirmacao', ['tipo' => 'familia']);
     }
 
     public function render()

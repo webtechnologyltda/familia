@@ -86,13 +86,21 @@
         </div></div>
         <div class="camp-wrap camp-register-grid">
             <div class="camp-form">
-                @if ($workTeam)
+                @if (isset($waiting))
+                    <div class="camp-notice">
+                        <h3>{{ $waiting ? 'Sua família está na lista de espera' : 'Inscrição recebida!' }}</h3>
+                        <p>Você já enviou a inscrição {{ $workTeam ? 'da equipe' : 'da família' }} neste navegador.</p>
+                        <a class="camp-button" href="{{ route('inscricao.confirmacao', ['tipo' => $workTeam ? 'equipe' : 'familia']) }}">Ver confirmação</a>
+                    </div>
+                @elseif ($workTeam)
                     @livewire('equipe-trabalho-form')
                 @else
                     @livewire('campista-form')
                 @endif
             </div>
-            @include('components.camp-payment')
+            @unless ($waiting ?? false)
+                @include('components.camp-payment')
+            @endunless
         </div>
     </section>
 </main>

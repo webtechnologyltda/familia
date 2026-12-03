@@ -8,9 +8,11 @@ use Filament\Actions\BulkActionGroup;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Facades\Filament;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\TextInput;
+use Filament\Infolists\Components\ImageEntry;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
@@ -107,6 +109,13 @@ class UserResource extends Resource
                             'lg' => 3,
                         ])
                         ->schema([
+                            ImageEntry::make('profile_photo')
+                                ->label('Foto de perfil')
+                                ->visibleOn('edit')
+                                ->state(fn (User $record): string => Filament::getUserAvatarUrl($record))
+                                ->alt(fn (User $record): string => 'Avatar de '.$record->name)
+                                ->circular()
+                                ->imageSize(80),
                             Placeholder::make('Criado em:')
                                 ->content(fn (?User $record) => is_null($record) ? '-' : $record->created_at->format('d/m/Y H:i:s'))
                                 ->columnSpanFull(),
@@ -122,6 +131,12 @@ class UserResource extends Resource
     {
         return $table
             ->columns([
+                Tables\Columns\ImageColumn::make('avatar_url')
+                    ->label('Foto')
+                    ->state(fn (User $record): string => Filament::getUserAvatarUrl($record))
+                    ->alt(fn (User $record): string => 'Avatar de '.$record->name)
+                    ->circular()
+                    ->imageSize(36),
                 Tables\Columns\TextColumn::make('name')
                     ->toggleable()
                     ->searchable()
