@@ -12,6 +12,8 @@ use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
 use Filament\Support\Enums\Width;
+use Filament\View\PanelsRenderHook;
+use Illuminate\Foundation\Vite;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
@@ -19,6 +21,8 @@ use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\AuthenticateSession;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
+
+use Leandrocfe\FilamentApexCharts\FilamentApexChartsPlugin;
 
 class AdminPanelProvider extends PanelProvider
 {
@@ -28,10 +32,14 @@ class AdminPanelProvider extends PanelProvider
             ->default()
             ->id('admin')
             ->path('admin')
+            ->plugin(FilamentApexChartsPlugin::make())
             ->login()
             ->passwordReset()
+            ->renderHook(PanelsRenderHook::STYLES_AFTER, fn () => app(Vite::class)('resources/css/familia-panel.css'))
+            ->renderHook(PanelsRenderHook::GLOBAL_SEARCH_BEFORE, fn () => view('filament.components.visit-site'))
+            ->renderHook(PanelsRenderHook::TOPBAR_LOGO_AFTER, fn () => request()->routeIs('filament.admin.pages.dashboard') ? view('filament.components.dashboard-location') : view('filament.components.topbar-greeting'))
             ->colors([
-                'primary' => Color::Blue,
+                'primary' => '#173d32',
                 'info' => Color::Cyan,
                 'success' => Color::Green,
                 'warning' => Color::Amber,
@@ -47,7 +55,10 @@ class AdminPanelProvider extends PanelProvider
             ->navigationGroups([
                 NavigationGroup::make()
                     ->label('Gestão Acampamento')
-                    ->icon('heroicon-o-document-text'),
+                    ->icon('heroicon-o-map'),
+                NavigationGroup::make()
+                    ->label('Financeiro')
+                    ->icon('heroicon-o-wallet'),
                 NavigationGroup::make()
                     ->label('Administrativo')
                     ->icon('heroicon-o-shield-check')
@@ -65,9 +76,10 @@ class AdminPanelProvider extends PanelProvider
 //            ->topNavigation()
             ->maxContentWidth(Width::ScreenTwoExtraLarge)
             ->favicon(asset('img/familia_light.png'))
+            ->darkMode(false)
             ->defaultThemeMode(ThemeMode::Light)
-            ->brandLogo(asset('img/familia_light.png'))
-            ->darkModeBrandLogo(asset('img/familia_logo.png'))
+            ->brandName('Acampamento de Famílias')
+            ->brandLogo(fn () => view('filament.components.camp-wordmark'))
             ->brandLogoHeight('40px')
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\\Filament\\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\\Filament\\Pages')

@@ -11,8 +11,14 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Spatie\Permission\Traits\HasRoles;
 
-class User extends Authenticatable implements FilamentUser
+use OwenIt\Auditing\Contracts\Auditable;
+
+class User extends Authenticatable implements FilamentUser, Auditable
 {
+    use Concerns\RedactsSensitiveAuditData, \OwenIt\Auditing\Auditable {
+        Concerns\RedactsSensitiveAuditData::transformAudit insteadof \OwenIt\Auditing\Auditable;
+    }
+
     use HasFactory;
     use HasRoles;
     use Notifiable;

@@ -8,39 +8,46 @@ use Illuminate\Support\Str;
 
 final class AuditPresenter
 {
-    /** @var array<string, string> */
-    private const array EVENT_LABELS = [
-        'created' => 'Criado',
-        'updated' => 'Atualizado',
-        'deleted' => 'Excluído',
-        'restored' => 'Restaurado',
-        'login' => 'Login',
-        'logout' => 'Logout',
-        'permissions_updated' => 'Permissões atualizadas',
-        'impersonation_started' => 'Impersonação iniciada',
-        'impersonation_ended' => 'Impersonação encerrada',
-    ];
+    public static function label(string $group, string $key): string
+    {
+        $labels = trans('audit.'.$group);
 
-    /** @var array<string, string> */
-    private const array ENTITY_LABELS = [
-        'Audit' => 'Auditoria',
-        'Campista' => 'Inscrição de campista',
-        'CategoriaLancamento' => 'Categoria de lançamento',
-        'EquipeTrabalho' => 'Inscrição de equipe de trabalho',
-        'GrupoEquipeTrabalho' => 'Grupo de equipe de trabalho',
-        'Lancamento' => 'Lançamento',
-        'LancamentoItem' => 'Item de lançamento',
-        'Role' => 'Papel de acesso',
-        'Tribo' => 'Tribo',
-        'User' => 'Usuário',
-        'WaitlistEntry' => 'Fila de espera',
-    ];
+        return $labels[$key] ?? Str::headline($key);
+    }
+
+    public static function subjectName(Model $subject): ?string
+    {
+        $name = match (class_basename($subject)) {
+            'SettingsProperty' => 'Configurações gerais',
+            'RecebimentoCartao' => 'Repasse nº '.$subject->numero_repasse.' do lançamento nº '.$subject->lancamento_id,
+            'Tribo' => $subject->cor,
+            'Role', 'User' => $subject->name,
+            default => $subject->getAttribute('nome'),
+        };
+
+        return filled($name) ? mb_substr((string) $name, 0, 255) : null;
+    }
+
+    public static function reference(Audit $audit): string
+    {
+        if (filled($audit->record_label)) {
+            return $audit->record_label.' · nº '.$audit->auditable_id;
+        }
+        foreach (['nome', 'name', 'cor'] as $field) {
+            $name = $audit->getAttribute('reference_'.$field) ?? $audit->getAttribute('previous_'.$field) ?? $audit->new_values[$field] ?? $audit->old_values[$field] ?? null;
+            if (is_string($name) && trim($name) !== '') {
+                return $name.' · nº '.$audit->auditable_id;
+            }
+        }
+
+        return 'Registro nº '.$audit->auditable_id;
+    }
 
     public static function eventLabel(mixed $event): string
     {
         $event = is_scalar($event) ? (string) $event : '';
 
-        return self::EVENT_LABELS[$event] ?? Str::of($event)->replace('_', ' ')->headline()->toString();
+        return self::label('events', $event);
     }
 
     public static function eventColor(mixed $event): string
@@ -62,12 +69,12 @@ final class AuditPresenter
 
         $basename = class_basename($type);
 
-        return self::ENTITY_LABELS[$basename] ?? Str::headline($basename);
+        return self::label('entities', $basename);
     }
 
     public static function actorName(Audit $audit): string
     {
-        return self::modelDisplayName($audit->getRelationValue('user')) ?? 'Sistema';
+        return self::modelDisplayName($audit->getRelationValue('user')) ?? ($audit->user_id ? 'Usuário indisponível' : 'Sem usuário identificado');
     }
 
     public static function actorEmail(Audit $audit): ?string

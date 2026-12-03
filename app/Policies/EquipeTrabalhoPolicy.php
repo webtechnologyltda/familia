@@ -23,7 +23,7 @@ class EquipeTrabalhoPolicy
      */
     public function view(User $user, EquipeTrabalho $equipeTrabalho): bool
     {
-        return $user->can('{{ View }}');
+        return $user->can('view_equipe::trabalho');
     }
 
     /**
@@ -63,7 +63,7 @@ class EquipeTrabalhoPolicy
      */
     public function forceDelete(User $user, EquipeTrabalho $equipeTrabalho): bool
     {
-        return $user->can('{{ ForceDelete }}');
+        return false;
     }
 
     /**
@@ -71,7 +71,7 @@ class EquipeTrabalhoPolicy
      */
     public function forceDeleteAny(User $user): bool
     {
-        return $user->can('{{ ForceDeleteAny }}');
+        return false;
     }
 
     /**
@@ -79,7 +79,7 @@ class EquipeTrabalhoPolicy
      */
     public function restore(User $user, EquipeTrabalho $equipeTrabalho): bool
     {
-        return $user->can('{{ Restore }}');
+        return false;
     }
 
     /**
@@ -87,7 +87,7 @@ class EquipeTrabalhoPolicy
      */
     public function restoreAny(User $user): bool
     {
-        return $user->can('{{ RestoreAny }}');
+        return false;
     }
 
     /**
@@ -95,7 +95,7 @@ class EquipeTrabalhoPolicy
      */
     public function replicate(User $user, EquipeTrabalho $equipeTrabalho): bool
     {
-        return $user->can('{{ Replicate }}');
+        return false;
     }
 
     /**
@@ -103,7 +103,7 @@ class EquipeTrabalhoPolicy
      */
     public function reorder(User $user): bool
     {
-        return $user->can('{{ Reorder }}');
+        return false;
     }
 
     public function export(User $user): bool

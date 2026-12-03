@@ -119,6 +119,10 @@ class EnsureReportExportAction
         $query = $filters;
         $query['_template_version'] = $this->templateVersionFor($type);
 
+        if (in_array($type, [FamilyReportType::Families, FamilyReportType::Health], true)) {
+            $query['_age_date'] = today()->toDateString();
+        }
+
         foreach (['status', 'payment_status', 'tribo_id'] as $key) {
             if (isset($query[$key]) && is_array($query[$key])) {
                 sort($query[$key]);
@@ -134,7 +138,7 @@ class EnsureReportExportAction
     {
         $versions = config('reports.exports.template_versions', []);
 
-        return (string) ($versions[$type->value] ?? '1');
+        return (string) ($versions[$type->value] ?? '3');
     }
 
     /**

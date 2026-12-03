@@ -16,6 +16,7 @@ use App\Settings\GeneralSettings;
 use App\Support\FamilyRegistration;
 use App\Support\Reports\FamilyReportType;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
@@ -49,20 +50,41 @@ it('renders administrative pages for the authorized organizer', function (string
 
 it('submits two relatives from the public form and charges once per family', function () {
     Storage::fake('public');
-    $member = ['nome' => 'Ana Silva', 'Idade' => 35, 'parentesco' => 'Mãe', 'tamanho_camiseta' => 'M', 'toma_remedio' => '0', 'tem_recomendacao' => '0', 'ja_participou_retiro' => '1'];
+    Http::fake(['brasilapi.com.br/*' => Http::response([
+        'cep' => '88000000', 'street' => 'Rua Central', 'neighborhood' => 'Centro', 'city' => 'Navegantes', 'state' => 'SC',
+    ])]);
+    $member = ['nome' => 'Ana Silva', 'data_nascimento' => '1991-06-12', 'parentesco' => 'Mãe', 'tamanho_camiseta' => 'M', 'toma_remedio' => '0', 'tem_recomendacao' => '0', 'ja_participou_retiro' => '1'];
     $form = Livewire\Livewire::test(CampistaForm::class)
         ->fillForm([
             'nome' => 'Silva',
             'avatar_url' => [UploadedFile::fake()->image('familia.jpg')],
             'form_data' => [
-                'familiares' => [$member, array_replace($member, ['nome' => 'João Silva', 'Idade' => 10, 'parentesco' => 'Filhos'])],
+                'familiares' => [$member, array_replace($member, [
+                    'nome' => 'João Silva', 'data_nascimento' => '2016-05-04', 'parentesco' => 'Filhos',
+                    'toma_remedio' => '1', 'remedio' => 'Medicamento A às 10h',
+                    'medicamento_controlado' => '1', 'tem_recomendacao' => '1',
+                ])],
                 'telefone_contato' => '(47) 9 1234-5678', 'cep' => '88000-000', 'rua' => 'Rua Central', 'numero' => '10',
                 'bairro' => 'Centro', 'cidade' => 'Navegantes', 'estado' => 'SC',
                 'aceite_termo_inscricao' => true, 'aceitar_politica_privacidade' => true,
             ],
-        ])->call('submitForm')->assertHasNoFormErrors()->assertSet('comprado', true);
+        ]);
+    $memberKey = array_key_last($form->get('data.form_data.familiares'));
+    $path = 'form_data.familiares.'.$memberKey;
+    $form->set('data.'.$path.'.data_nascimento', today()->addDay()->toDateString())
+        ->call('submitForm')->assertHasFormErrors([$path.'.data_nascimento'])
+        ->set('data.'.$path.'.data_nascimento', '2016-05-04');
+    $form->call('submitForm')->assertHasFormErrors([
+        $path.'.medicamento_controlado_observacao', $path.'.recomendacao',
+    ])->set('data.'.$path.'.medicamento_controlado_observacao', 'Orientação A')
+        ->set('data.'.$path.'.recomendacao', 'Cuidado B')
+        ->call('submitForm')->assertHasNoFormErrors()->assertSet('comprado', true);
     $form->call('submitForm');
-    expect(Campista::sole()->form_data['familiares'])->toHaveCount(2)
+    $members = array_values(Campista::sole()->form_data['familiares']);
+    expect($members)->toHaveCount(2)
+        ->and($members[1]['medicamento_controlado_observacao'])->toBe('Orientação A')
+        ->and($members[1]['data_nascimento'])->toBe('2016-05-04')
+        ->and($members[1]['recomendacao'])->toBe('Cuidado B')
         ->and(Lancamento::sole()->valor)->toBe(40000);
 });
 
@@ -146,3 +168,26 @@ it('preserves the pending charge when only the family contact changes', function
     FamilyRegistration::save($family, ['form_data' => ['telefone_contato' => '123456789']]);
     expect(Lancamento::sole()->valor)->toBe($original);
 });
+
+it('validates the public family photo format and its extension', function (string $filename, string $mime, bool $accepted) {
+    Storage::fake('public');
+    $form = Livewire\Livewire::test(CampistaForm::class)
+        ->fillForm(['avatar_url' => [UploadedFile::fake()->create($filename, 20, $mime)]])
+        ->call('submitForm');
+
+    if ($accepted) {
+        $form->assertHasNoFormErrors(['avatar_url']);
+    } else {
+        $form->assertHasFormErrors(['avatar_url']);
+    }
+})->with([
+    ['foto.jpg', 'image/jpeg', true],
+    ['foto.jpeg', 'image/jpeg', true],
+    ['foto.png', 'image/png', true],
+    ['foto.webp', 'image/webp', true],
+    ['foto.heic', 'image/heic', false],
+    ['foto.heif', 'image/heif', false],
+    ['renomeada.jpg', 'image/heic', false],
+    ['renomeada.heif', 'image/jpeg', false],
+    ['foto.gif', 'image/gif', false],
+]);

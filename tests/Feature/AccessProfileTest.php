@@ -1,0 +1,42 @@
+<?php
+
+use App\Filament\Resources\Roles\Pages\CreateRole;
+use App\Filament\Resources\Roles\Pages\EditRole;
+use App\Models\Role;
+use App\Models\User;
+use Livewire\Livewire;
+use Spatie\Permission\Models\Permission;
+
+it('manages a custom profile and applies its selected reports', function () {
+    $admin = User::factory()->create();
+    $admin->assignRole(Role::findOrCreate('Super Administrador'));
+    Livewire::actingAs($admin)->test(CreateRole::class)
+        ->fillForm(['name' => 'Coordenação das tribos', 'access' => ['report-typo']])
+        ->call('create')->assertHasErrors();
+    Livewire::actingAs($admin)->test(CreateRole::class)
+        ->fillForm(['name' => 'Coordenação das tribos', 'access' => ['report_tribos']])
+        ->call('create')->assertHasNoFormErrors();
+
+    $role = Role::findByName('Coordenação das tribos');
+    $role->givePermissionTo(Permission::findOrCreate('legacy_grant'));
+    $user = User::factory()->create();
+    $user->assignRole($role);
+    $this->actingAs($user)->get('/admin/family-reports')->assertOk();
+    $this->get('/admin/relatorios/previa/tribos')->assertOk();
+    $this->get('/admin/relatorios/previa/fichas')->assertForbidden();
+    $this->get('/admin/roles/create')->assertForbidden();
+    $this->get("/admin/roles/{$role->id}/edit")->assertForbidden();
+
+    Livewire::actingAs($admin)->test(EditRole::class, ['record' => $role->id])
+        ->assertFormSet(['access' => ['report_tribos']])
+        ->fillForm(['access' => ['report_camisetas']])->call('save')->assertHasNoFormErrors();
+    expect($role->fresh()->permissions->pluck('name')->sort()->values()->all())->toBe(['legacy_grant', 'report_camisetas']);
+    $this->actingAs($admin)->get('/admin/roles/'.$admin->roles->first()->id.'/edit')->assertForbidden();
+    $this->get('/admin/roles/'.$role->id)->assertOk()->assertSeeText('legacy_grant');
+    expect($admin->can('delete', $role))->toBeFalse();
+
+    Livewire::actingAs($admin)->test(EditRole::class, ['record' => $role->id])
+        ->fillForm(['access' => []])->call('save')->assertHasNoFormErrors();
+    expect($role->fresh()->permissions->pluck('name')->all())->toBe(['legacy_grant']);
+    $this->actingAs($user)->get('/admin/relatorios/previa/camisetas')->assertForbidden();
+});

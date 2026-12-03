@@ -18,8 +18,19 @@ class SafeUrlResolver implements Resolver
         return self::current();
     }
 
+    public static function display(string $url): string
+    {
+        if ($url === 'console') {
+            return 'Rotina do sistema';
+        }
+
+        $path = parse_url($url, PHP_URL_PATH) ?: '/';
+
+        return preg_replace('~/(convite|convites|acesso|reset-password)/.*~', '/$1/…', $path);
+    }
+
     public static function current(): string
     {
-        return Request::url();
+        return self::display(Request::url());
     }
 }

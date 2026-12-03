@@ -27,6 +27,10 @@ class GeneralSettings extends Settings
 
     public int $valor_equipe_externa = 8000;
 
+    public ?string $pix_copia_cola = null;
+
+    public ?string $dados_bancarios = null;
+
     public ?string $telefone_atendente;
 
     public ?int $qtd_max_vagas;
@@ -40,6 +44,8 @@ class GeneralSettings extends Settings
     public ?\DateTime $data_final_inscricoes;
 
     public int $liberacao_inscricoes_status;
+
+    public bool $equipe_trabalho_habilitada = true;
 
     public int $liberacao_inscricoes_equipe_trabalho_status;
 

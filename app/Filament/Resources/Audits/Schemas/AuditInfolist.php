@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Audits\Schemas;
 
 use App\Support\Auditing\AuditPresenter;
+use App\Support\Auditing\SafeUrlResolver;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\View;
@@ -16,7 +17,6 @@ class AuditInfolist
             ->columns(1)
             ->components([
                 Section::make('Resumo da ação')
-                    ->description('Identificação do evento e da entidade afetada.')
                     ->icon('heroicon-o-clipboard-document-check')
                     ->schema([
                         TextEntry::make('event')
@@ -29,11 +29,12 @@ class AuditInfolist
                             ->icon('heroicon-o-clock')
                             ->dateTime('d/m/Y H:i:s'),
                         TextEntry::make('auditable_type')
-                            ->label('Entidade')
+                            ->label('Área')
                             ->icon('heroicon-o-cube')
                             ->formatStateUsing(fn (mixed $state): string => AuditPresenter::entityLabel($state)),
                         TextEntry::make('auditable_id')
-                            ->label('ID da entidade')
+                            ->label('Registro afetado')
+                            ->formatStateUsing(fn ($record) => AuditPresenter::reference($record))
                             ->icon('heroicon-o-hashtag'),
                     ])
                     ->columns([
@@ -42,13 +43,13 @@ class AuditInfolist
                         'xl' => 4,
                     ]),
                 Section::make('Identidade e origem')
-                    ->description('Quem executou a ação e se houve impersonação administrativa.')
+                    ->description('Conta usada para realizar a ação.')
                     ->icon('heroicon-o-identification')
                     ->schema([
                         View::make('filament.resources.audits.actor-summary'),
                     ]),
                 Section::make('Alterações registradas')
-                    ->description('Comparação segura dos valores antes e depois da operação.')
+                    ->description('Campos que mudaram neste evento.')
                     ->icon('heroicon-o-arrows-right-left')
                     ->schema([
                         View::make('filament.resources.audits.value-comparison'),
@@ -64,9 +65,9 @@ class AuditInfolist
                             ->icon('heroicon-o-map-pin')
                             ->placeholder('Não identificado'),
                         TextEntry::make('url')
-                            ->label('Rota acessada')
+                            ->label('Página acessada')
+                            ->formatStateUsing(fn ($state) => SafeUrlResolver::display($state))
                             ->icon('heroicon-o-link')
-                            ->copyable()
                             ->placeholder('Não identificada')
                             ->columnSpan(2),
                         TextEntry::make('tags')
@@ -76,7 +77,7 @@ class AuditInfolist
                             ->placeholder('Sem marcadores')
                             ->columnSpanFull(),
                         TextEntry::make('user_agent')
-                            ->label('User agent completo')
+                            ->label('Identificação técnica do navegador')
                             ->fontFamily('mono')
                             ->copyable()
                             ->placeholder('Não identificado')

@@ -7,6 +7,7 @@ use App\Filament\Resources\EquipeTrabalhoResource\EquipeTrabalhoForm;
 use App\Filament\Resources\EquipeTrabalhoResource\EquipeTrabalhoTable;
 use App\Filament\Resources\EquipeTrabalhoResource\Pages;
 use App\Models\EquipeTrabalho;
+use App\Settings\GeneralSettings;
 use Filament\Actions\EditAction;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
@@ -16,9 +17,14 @@ class EquipeTrabalhoResource extends Resource
 {
     protected static ?string $recordTitleAttribute = 'nome';
 
+    public static function canViewAny(): bool
+    {
+        return app(GeneralSettings::class)->equipe_trabalho_habilitada && parent::canViewAny();
+    }
+
     protected static ?string $model = EquipeTrabalho::class;
 
-    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-document-text';
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-clipboard-document-list';
 
     protected static string|\UnitEnum|null $navigationGroup = 'Gestão Acampamento';
 

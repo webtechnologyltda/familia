@@ -12,7 +12,7 @@ class ListAudits extends ListRecords
     #[\Override]
     public function getSubheading(): ?string
     {
-        return 'Acompanhe ações administrativas, autenticações e operações realizadas por impersonação.';
+        return 'Consulte o histórico por período, área e responsável.';
     }
 
     #[\Override]

@@ -3,22 +3,27 @@
 namespace App\Filament\Resources;
 
 use App\Enums\TipoLacamento;
+use App\Filament\Forms\Components\IconPicker;
 use App\Filament\Resources\CategoriaLancamentoResource\Pages;
 use App\Models\CategoriaLancamento;
+use App\Support\IconCatalog;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\ColorPicker;
-use Filament\Forms\Components\Select;
+use App\Filament\Forms\Components\MoneyInput;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Forms\Components\ToggleButtons;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
@@ -75,11 +80,10 @@ class CategoriaLancamentoResource extends Resource
                             ->required()
                             ->default(TipoLacamento::Receita),
 
-                        TextInput::make('valor_padrao')
+                        MoneyInput::make('valor_padrao')
                             ->label('Valor padrão')
                             ->helperText('Use 0,00 para não preencher automaticamente o valor dos itens.')
-                            ->numeric()->minValue(0)->step(0.01)->formatStateUsing(fn ($state) => $state / 100)->dehydrateStateUsing(fn ($state) => (int) round($state * 100))
-                            ->prefix('R$')
+                            ->centsBetween(0, 4294967295)->required()
                             ->disabled(fn (?CategoriaLancamento $record): bool => $record?->isSystemDefault() ?? false)
                             ->dehydrated(fn (?CategoriaLancamento $record): bool => ! ($record?->isSystemDefault() ?? false))
                             ->default(0),
@@ -100,16 +104,24 @@ class CategoriaLancamentoResource extends Resource
                     ])
                     ->schema([
 
+                        View::make('filament.app.components.icon-preview')
+                            ->viewData(fn (Get $get): array => [
+                                'currentIcon' => $get('icone'),
+                                'currentColor' => $get('cor'),
+                            ]),
+
                         Grid::make(2)
                             ->schema([
                                 ColorPicker::make('cor')
                                     ->label('Cor')
                                     ->hex()
+                                    ->regex('/^#[0-9a-f]{6}$/i')
                                     ->required()
                                     ->live(onBlur: true)
                                     ->default('#f46b12'),
 
-                                Select::make('icone')->options(['heroicon-o-tag' => 'Etiqueta', 'heroicon-o-ticket' => 'Inscrição', 'heroicon-o-identification' => 'Identificação'])
+                                IconPicker::make('icone')
+                                    ->in(fn (): array => array_keys(IconCatalog::all()))
                                     ->label('Ícone')
                                     ->live()
                                     ->required()
@@ -123,9 +135,17 @@ class CategoriaLancamentoResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            ->modifyQueryUsing(fn (\Illuminate\Database\Eloquent\Builder $query) => $query
+                ->addSelect(['lancamentos_count' => \App\Models\Lancamento::query()
+                    ->selectRaw('count(*)')
+                    ->whereColumn('lancamentos.categoria_lancamento_id', 'categorias_lancamento.id')
+                    ->orWhereExists(fn ($items) => $items->from('lancamento_items')
+                        ->whereColumn('lancamento_items.lancamento_id', 'lancamentos.id')
+                        ->whereColumn('lancamento_items.categoria_lancamento_id', 'categorias_lancamento.id'))]))
             ->defaultSort('nome')
             ->columns([
-                TextColumn::make('icone')
+                ViewColumn::make('icone')
+                    ->view('filament.tables.columns.category-icon')
                     ->label('Ícone'),
 
                 TextColumn::make('nome')
@@ -145,7 +165,6 @@ class CategoriaLancamentoResource extends Resource
 
                 TextColumn::make('lancamentos_count')
                     ->label('Lançamentos')
-                    ->counts('lancamentos')
                     ->numeric()
                     ->sortable(),
 
@@ -181,7 +200,7 @@ class CategoriaLancamentoResource extends Resource
                 ]),
             ])
             ->checkIfRecordIsSelectableUsing(
-                fn (CategoriaLancamento $record): bool => ! $record->isSystemDefault(),
+                fn (CategoriaLancamento $record): bool => ! $record->isSystemDefault() && ! $record->lancamentos_count,
             )
             ->emptyStateHeading('Nenhuma categoria cadastrada')
             ->emptyStateDescription('Crie categorias para classificar receitas, despesas e doações do acampamento.')
@@ -198,16 +217,4 @@ class CategoriaLancamentoResource extends Resource
         ];
     }
 
-    /** @return list<string> */
-    public static function getPermissionPrefixes(): array
-    {
-        return [
-            'view_any',
-            'view',
-            'create',
-            'update',
-            'delete',
-            'delete_any',
-        ];
-    }
 }

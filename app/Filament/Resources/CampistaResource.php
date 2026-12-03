@@ -33,7 +33,7 @@ class CampistaResource extends Resource
 {
     protected static ?string $model = Campista::class;
 
-    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-document-text';
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-identification';
 
     protected static string|\UnitEnum|null $navigationGroup = 'Gestão Acampamento';
 
@@ -222,19 +222,4 @@ class CampistaResource extends Resource
         ];
     }
 
-    public static function getPermissionPrefixes(): array
-    {
-        return [
-            'view_any',
-            'view',
-            'create',
-            'update',
-            'updateTribo',
-            'delete',
-            'delete_any',
-            'audit',
-            'restoreAudit',
-            'export',
-        ];
-    }
 }

@@ -2,39 +2,41 @@
 
 namespace App\Filament\Resources\LancamentoResource\Pages;
 
-use App\Enums\TipoLacamento;
 use App\Filament\Resources\LancamentoResource;
+use App\Support\Financeiro\LedgerItems;
 use Filament\Actions;
 use Filament\Resources\Pages\EditRecord;
-use Illuminate\Validation\ValidationException;
+use Illuminate\Database\Eloquent\Model;
 
 class EditLancamento extends EditRecord
 {
+    use Concerns\HasLancamentoHelpAction;
+
     protected static string $resource = LancamentoResource::class;
 
     protected function getHeaderActions(): array
     {
         return [
+            $this->lancamentoHelpAction(),
             Actions\DeleteAction::make()->visible(fn () => ! $this->record->registration_id && ! $this->record->estorno_de && ! $this->record->cobranca_de),
         ];
     }
 
-    public function mutateFormDataBeforeSave(array $data): array
-    {
-        if (($data['tipo'] == TipoLacamento::Despesa->value && $data['valor'] > 0) || $data['tipo'] != TipoLacamento::Despesa->value && $data['valor'] < 0) {
-            $data['valor'] *= -1;
-        }
-        if ($this->record->registration_id || $this->record->estorno_de || $this->record->cobranca_de) {
-            if ((int) $data['status'] !== $this->record->status->value || (int) $data['forma_pagamento'] !== $this->record->forma_pagamento->value) {
-                throw ValidationException::withMessages(['data.status' => 'Use o recebimento ou o cancelamento da inscrição para movimentar uma cobrança vinculada.']);
-            }
-        }
-        if (($this->record->registration_id || $this->record->estorno_de || $this->record->cobranca_de) && (
-            (int) $data['valor'] !== $this->record->valor || (int) $data['tipo'] !== $this->record->tipo->value
-        )) {
-            throw ValidationException::withMessages(['data.valor' => 'Edite os integrantes na inscrição para ajustar o valor da cobrança.']);
-        }
+    protected ?bool $hasDatabaseTransactions = true;
 
-        return parent::mutateFormDataBeforeSave($data);
+    protected function mutateFormDataBeforeFill(array $data): array
+    {
+        $data['items'] = $this->record->items->map(fn ($item) => [
+            'nome' => $item->nome,
+            'categoria_lancamento_id' => $item->categoria_lancamento_id,
+            'valor' => $item->valor,
+        ])->all();
+
+        return $data;
+    }
+
+    protected function handleRecordUpdate(Model $record, array $data): Model
+    {
+        return LedgerItems::save($record, $data, auth()->id());
     }
 }

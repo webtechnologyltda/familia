@@ -6,7 +6,10 @@ export default defineConfig({
         laravel({
             input: [
                 'resources/css/app.css',
+                'resources/css/familia-panel.css',
                 'resources/js/app.js',
+                'resources/css/camp-site.css',
+                'resources/js/camp-site.js',
             ],
             refresh: [
                 ...refreshPaths,

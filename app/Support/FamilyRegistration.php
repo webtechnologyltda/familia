@@ -24,6 +24,8 @@ class FamilyRegistration
             $camp = $family instanceof Campista;
             DB::table('settings')->where('group', 'general')->where('name', 'qtd_max_vagas')->lockForUpdate()->firstOrFail();
             $settings = app(GeneralSettings::class);
+            abort_unless($camp || $settings->equipe_trabalho_habilitada, 403);
+
             if ($public && $submissionKey !== null) {
                 $existing = $family->newQuery()->where('submission_key', $submissionKey)->first();
                 if ($existing) {

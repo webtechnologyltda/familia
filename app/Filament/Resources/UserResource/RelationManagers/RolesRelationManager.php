@@ -3,6 +3,8 @@
 namespace App\Filament\Resources\UserResource\RelationManagers;
 
 use App\Enums\RoleEnum;
+use App\Models\Audit;
+use App\Models\Role;
 use Filament\Actions\AttachAction;
 use Filament\Actions\DetachAction;
 use Filament\Forms\Components\Select;
@@ -36,20 +38,27 @@ class RolesRelationManager extends RelationManager
                 //
             ])
             ->headerActions([
-                AttachAction::make()
+                $this->attachRoleAction()
                     ->recordSelect(
                         fn (Select $select) => $select->placeholder('Selecione um Perfil'),
                     )
                     ->preloadRecordSelect(),
             ])
             ->actions([
-                DetachAction::make()
+                DetachAction::make()->databaseTransaction()
+                    ->after(fn (Role $record) => Audit::recordEvent($this->getOwnerRecord(), 'detach', ['roles' => [$record->name]]))
                     ->hidden(fn ($record) => ($record->id === RoleEnum::Financeiro->value
                         && ($record->user_id === auth()->user()->id || $record->user_id === 1))),
             ])
             ->bulkActions([])
             ->emptyStateActions([
-                AttachAction::make()->preloadRecordSelect(),
+                $this->attachRoleAction()->preloadRecordSelect(),
             ]);
+    }
+
+    private function attachRoleAction(): AttachAction
+    {
+        return AttachAction::make()->databaseTransaction()
+            ->after(fn (Role $record) => Audit::recordEvent($this->getOwnerRecord(), 'attach', after: ['roles' => [$record->name]]));
     }
 }

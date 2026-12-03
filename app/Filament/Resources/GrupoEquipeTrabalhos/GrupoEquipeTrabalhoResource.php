@@ -10,12 +10,18 @@ use App\Filament\Resources\GrupoEquipeTrabalhos\Schemas\GrupoEquipeTrabalhoForm;
 use App\Filament\Resources\GrupoEquipeTrabalhos\Tables\GrupoEquipeTrabalhosTable;
 use App\Models\GrupoEquipeTrabalho;
 use BackedEnum;
+use App\Settings\GeneralSettings;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Tables\Table;
 
 class GrupoEquipeTrabalhoResource extends Resource
 {
+    public static function canViewAny(): bool
+    {
+        return app(GeneralSettings::class)->equipe_trabalho_habilitada && parent::canViewAny();
+    }
+
     protected static ?string $model = GrupoEquipeTrabalho::class;
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-user-group';
@@ -60,22 +66,4 @@ class GrupoEquipeTrabalhoResource extends Resource
         ];
     }
 
-    /** @return list<string> */
-    public static function getPermissionPrefixes(): array
-    {
-        return [
-            'view_any',
-            'view',
-            'create',
-            'update',
-            'delete',
-            'delete_any',
-            'restore',
-            'restore_any',
-            'force_delete',
-            'force_delete_any',
-            'replicate',
-            'reorder',
-        ];
-    }
 }

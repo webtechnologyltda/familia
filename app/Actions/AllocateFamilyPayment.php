@@ -14,9 +14,9 @@ use Illuminate\Validation\ValidationException;
 class AllocateFamilyPayment
 {
     /** @param array<int,int> $amounts Amounts in cents keyed by charge ID. */
-    public static function execute(array $amounts, FormaPagamento $method): void
+    public static function execute(array $amounts, FormaPagamento $method, int $installments = 1): void
     {
-        DB::transaction(function () use ($amounts, $method) {
+        DB::transaction(function () use ($amounts, $method, $installments) {
             if (! $amounts || $method === FormaPagamento::NaoPago) {
                 throw ValidationException::withMessages(['items' => 'Selecione as cobranças e a forma de pagamento.']);
             }
@@ -24,7 +24,7 @@ class AllocateFamilyPayment
             $batch = (string) Str::uuid();
             ksort($amounts);
             foreach ($amounts as $chargeId => $value) {
-                $charge = Lancamento::query()->whereNotNull('registration_id')->lockForUpdate()->findOrFail($chargeId);
+                $charge = Lancamento::cobrancasDeInscricoesHabilitadas()->lockForUpdate()->findOrFail($chargeId);
                 if ($charge->status !== StatusLacamento::Pendente || $value <= 0 || $value > $charge->valor) {
                     throw ValidationException::withMessages(['items' => 'O valor deve estar entre um centavo e o saldo pendente de cada inscrição.']);
                 }
@@ -41,6 +41,9 @@ class AllocateFamilyPayment
                 $receipt->lote_pagamento = $batch;
                 $receipt->status = StatusLacamento::Pago;
                 $receipt->forma_pagamento = $method;
+                if ($method === FormaPagamento::Cartao) {
+                    $receipt->quantidade_parcelas_cartao = $installments;
+                }
                 $receipt->data = now();
                 $receipt->save();
             }

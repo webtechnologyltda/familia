@@ -1,12 +1,30 @@
 <x-filament-panels::page>
-    <div class="print:hidden">
-        <label for="report">Relatório</label>
-        <select id="report" wire:model.live="report">
-            @foreach ($reports as $key => $label)<option value="{{ $key }}">{{ $label }}</option>@endforeach
-        </select>
-        <x-filament::button onclick="window.print()">Imprimir ou salvar PDF</x-filament::button>
-    </div>
-    <h2>{{ $reports[$report] }}</h2>
-    <x-filament::button wire:click="export">Gerar arquivo</x-filament::button>
-    @include('reports.families')
+    <x-filament::section heading="Central de impressão" description="Escolha o modelo para consultar os dados atuais ou gerar um arquivo HTML.">
+        <div class="family-report-controls">
+            <div>
+                <label for="report">Modelo de relatório</label>
+                <x-filament::input.wrapper>
+                    <x-filament::input.select id="report" wire:model.live="report">
+                        @foreach ($reports as $key => $label)
+                            <option value="{{ $key }}">{{ $label }}</option>
+                        @endforeach
+                    </x-filament::input.select>
+                </x-filament::input.wrapper>
+            </div>
+            @if ($selected->acceptsFamilyFilters())
+                <div class="family-report-filters">
+                    {{ $this->tribeFilter }}
+                    {{ $this->attendanceFilter }}
+                </div>
+            @endif
+            <div class="family-report-actions" wire:loading.remove wire:target="report,tribes,attendance">
+                <x-filament::button tag="a" :href="route('admin.reports.preview', ['type' => $selected] + $filters)" icon="heroicon-o-printer">
+                    Abrir prévia e imprimir
+                </x-filament::button>
+                <x-filament::button color="gray" wire:click="export" wire:loading.attr="disabled" icon="heroicon-o-arrow-down-tray">
+                    Gerar arquivo
+                </x-filament::button>
+            </div>
+        </div>
+    </x-filament::section>
 </x-filament-panels::page>

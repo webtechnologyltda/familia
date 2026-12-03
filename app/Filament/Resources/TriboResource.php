@@ -20,7 +20,7 @@ class TriboResource extends Resource
 {
     protected static ?string $model = Tribo::class;
 
-    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-s-flag';
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-flag';
 
     protected static string|\UnitEnum|null $navigationGroup = 'Gestão Acampamento';
 
@@ -111,17 +111,4 @@ class TriboResource extends Resource
         ];
     }
 
-    /** @return list<string> */
-    public static function getPermissionPrefixes(): array
-    {
-        return [
-            'view_any',
-            'create',
-            'update',
-            'delete',
-            'delete_any',
-            'audit',
-            'restoreAudit',
-        ];
-    }
 }

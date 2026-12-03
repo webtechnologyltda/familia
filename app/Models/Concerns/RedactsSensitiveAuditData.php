@@ -11,6 +11,7 @@ trait RedactsSensitiveAuditData
      */
     public function transformAudit(array $data): array
     {
+        $data['record_label'] = \App\Support\Auditing\AuditPresenter::subjectName($this);
         $redactor = app(SensitiveDataRedactor::class);
         $data['old_values'] = $redactor->redact($data['old_values'] ?? []);
         $data['new_values'] = $redactor->redact($data['new_values'] ?? []);

@@ -39,6 +39,11 @@ class EquipeTrabalhoForm extends Component implements HasActions, HasSchemas
     #[Session]
     public bool $espera = false;
 
+    public function boot(GeneralSettings $settings): void
+    {
+        abort_unless($settings->equipe_trabalho_habilitada, 404);
+    }
+
     public function mount(): void
     {
         $this->settings = Arr::only(app(GeneralSettings::class)->toArray(), ['liberacao_inscricoes_status', 'liberacao_inscricoes_equipe_trabalho_status', 'liberacao_inscricoes_bloco', 'valor_equipe_interna']);
@@ -48,7 +53,7 @@ class EquipeTrabalhoForm extends Component implements HasActions, HasSchemas
 
     public function form(Schema $schema): Schema
     {
-        return $schema->statePath('data')->components(FamilyRegistrationForm::fields(terms: true));
+        return $schema->statePath('data')->components(FamilyRegistrationForm::publicSteps('Inscrever-se para trabalhar'));
     }
 
     public function submitForm(): void

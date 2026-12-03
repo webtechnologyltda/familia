@@ -9,8 +9,14 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-class RecebimentoCartao extends Model
+use OwenIt\Auditing\Contracts\Auditable;
+
+class RecebimentoCartao extends Model implements Auditable
 {
+    use Concerns\RedactsSensitiveAuditData, \OwenIt\Auditing\Auditable {
+        Concerns\RedactsSensitiveAuditData::transformAudit insteadof \OwenIt\Auditing\Auditable;
+    }
+
     /** @use HasFactory<RecebimentoCartaoFactory> */
     use HasFactory;
 

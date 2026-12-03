@@ -1,8 +1,11 @@
 <?php
 
+use App\Actions\Reports\ExportFamilyReportHtmlAction;
 use App\Http\Controllers\Admin\ReportExportFileController;
 use App\Http\Controllers\FamilyInvitationController;
+use App\Settings\GeneralSettings;
 use App\Support\RegistrationAccessGuard;
+use App\Support\Reports\FamilyReportType;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -18,6 +21,8 @@ $campistaRegistrationPage = function (Request $request, RegistrationAccessGuard 
 
 $workTeamRegistrationPage = function (Request $request, RegistrationAccessGuard $accessGuard) {
     $settings = $accessGuard->ensureCodes();
+
+    abort_unless($settings->equipe_trabalho_habilitada, 404);
 
     if (! $accessGuard->canAccess($request, RegistrationAccessGuard::AUDIENCE_EQUIPE_TRABALHO, $settings)) {
         return $accessGuard->forbiddenResponse();
@@ -35,6 +40,8 @@ Route::get('/inscricao-familia/acesso/{codigo}', function (Request $request, str
 })->name('campista.access');
 
 Route::get('/inscricao-equipe-trabalho/acesso/{codigo}', function (Request $request, string $codigo, RegistrationAccessGuard $accessGuard) {
+    abort_unless(app(GeneralSettings::class)->equipe_trabalho_habilitada, 404);
+
     if (! $accessGuard->authorizeUsingCode($request, RegistrationAccessGuard::AUDIENCE_EQUIPE_TRABALHO, $codigo)) {
         return $accessGuard->forbiddenResponse();
     }
@@ -60,6 +67,13 @@ Route::get('/pdf/{filename}', function ($filename) {
 
 Route::get('/inscricao-equipe-trabalho', $workTeamRegistrationPage)->name('inscricao-equipe-trabalho');
 
+Route::get('/admin/relatorios/previa/{type}', function (Request $request, FamilyReportType $type, ExportFamilyReportHtmlAction $report) {
+    abort_unless($request->user()->canAccessPanel(\Filament\Facades\Filament::getPanel('admin')), 403);
+
+    return response($report->output($type, $request->only(['tribo_id', 'presenca']), $request->user()))
+        ->header('Cache-Control', 'private, no-store');
+})->middleware('auth')->name('admin.reports.preview');
+
 Route::get('/admin/relatorios/arquivos/{reportExport}', ReportExportFileController::class)
     ->middleware('auth')->name('admin.reports.exports.file');
 
@@ -67,3 +81,14 @@ Route::middleware(['signed', 'throttle:30,1'])->group(function () {
     Route::get('/convite/{family}/{key}', [FamilyInvitationController::class, 'show'])->name('family.invitation');
     Route::post('/convite/{family}/{key}', [FamilyInvitationController::class, 'confirm']);
 });
+
+Route::get('/admin/financeiro/comprovantes/{lancamento}/{indice}', function (\App\Models\Lancamento $lancamento, int $indice) {
+    abort_unless(auth()->user()->canAccessPanel(\Filament\Facades\Filament::getPanel('admin')), 403);
+    \Illuminate\Support\Facades\Gate::authorize('view', $lancamento);
+    $file = ((array) $lancamento->comprovante)[$indice] ?? null;
+    abort_unless(is_string($file) && filled($file), 404);
+    $disk = \Illuminate\Support\Facades\Storage::disk(config('filament.default_filesystem_disk'));
+    abort_unless($disk->exists($file), 404);
+
+    return $disk->download($file, null, ['Content-Type' => 'application/octet-stream']);
+})->whereNumber('indice')->middleware('auth')->name('financeiro.comprovante');

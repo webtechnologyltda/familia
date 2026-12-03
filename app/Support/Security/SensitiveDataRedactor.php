@@ -9,7 +9,7 @@ final class SensitiveDataRedactor
     /** @var list<string> */
     private const array SENSITIVE_KEY_PARTS = [
         'authorization', 'cookie', 'password', 'passwd', 'secret', 'token',
-        'two_factor', 'passkey', 'comprovante', 'remedio', 'medicamento',
+        'invitation_key', 'submission_key', 'codigo_acesso', 'pix_copia_cola', 'dados_bancarios', 'two_factor', 'passkey', 'comprovante', 'remedio', 'medicamento',
         'recomendacao', 'alerg', 'doenca', 'saude', 'necessidade_especial',
     ];
 

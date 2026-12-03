@@ -1,0 +1,231 @@
+@import "./camp-brand.css";
+
+.camp-site {
+    margin: 0;
+    background: var(--paper);
+    color: var(--pine);
+    font: 400 1rem/1.48 "DM Sans", system-ui, sans-serif;
+    color-scheme: light;
+}
+.camp-site *, .camp-site *::before, .camp-site *::after { box-sizing: border-box; }
+.camp-wrap { width: min(90%, 74rem); margin-inline: auto; }
+.camp-site :is(a,button,summary,input,textarea,select,[tabindex]):focus-visible {
+    outline: 3px solid #a95220;
+    outline-offset: 3px;
+}
+.camp-definitions { position: absolute; width: 0; height: 0; overflow: hidden; }
+.camp-skip { position: absolute; z-index: 10; top: -6rem; left: 1rem; padding: .75rem; background: white; }
+.camp-skip:focus { top: .75rem; }
+.camp-header { position: relative; z-index: 2; }
+.camp-header .camp-wrap, .camp-footer .camp-wrap {
+    display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+}
+.camp-header .camp-wrap { min-height: clamp(4rem,4.8vw,4.25rem); }
+.camp-header a, .camp-footer a { color: inherit; text-decoration: none; }
+.camp-brand { display: inline-flex; align-items: center; gap: 1rem; font: 800 clamp(1.3rem,1.65vw,1.5rem)/1 var(--display); letter-spacing: -.045em; }
+.camp-brand img { height: auto; width: clamp(3rem,4.2vw,3.75rem); }
+.camp-navigation { display: flex; align-items: center; gap: clamp(1.5rem,3.4vw,4rem); font-weight: 650; font-size: 1rem; }
+.camp-navigation a:last-child { border: 2px solid; border-radius: .7rem; padding: .4em 1.3em; }
+.camp-header nav a:hover,.camp-footer a:hover { text-decoration: underline; text-underline-offset: .2em; }
+.camp-mobile-menu { display: none; }
+.camp-site h1, .camp-site h2, .camp-step-heading, .camp-payment h3, .camp-price strong, .camp-notice h3 {
+    font-family: var(--display); letter-spacing: -.045em; line-height: 1; font-weight: 800; margin: 0;
+}
+.camp-hero { background: var(--pine); color: var(--paper); position: relative; isolation: isolate; overflow: hidden; display: grid; align-items: center; min-height: clamp(22rem,32vw,30rem); }
+.camp-hero-photos, .camp-hero-photos picture, .camp-hero-photos img, .camp-hero::before { position: absolute; inset: 0; width: 100%; height: 100%; }
+.camp-hero-photos { z-index: -2; overflow: hidden; }
+.camp-hero picture img { object-fit: cover; object-position: center 40%; }
+.camp-hero::before { content: ''; z-index: -1; background: linear-gradient(90deg,rgba(8,27,18,.64),rgba(8,27,18,.21) 45%,transparent 68%); }
+.camp-hero-copy { position: relative; padding-block: 3rem; }
+.camp-kicker { margin: 0 0 .9em; font-size: clamp(.79rem,.92vw,.87rem); font-weight: 800; letter-spacing: .13em; text-transform: uppercase; }
+.camp-hero h1 { font-size: clamp(3rem,4.5vw,4.15rem); }
+.camp-date,.camp-place { display: flex; align-items: center; gap: .7em; font-weight: 550; margin: .72em 0 1.1em; font-size: clamp(1.15rem,1.55vw,1.4rem); }
+.camp-date svg,.camp-place svg { width: 1.22em; flex: none; }
+.camp-place { display: none; }
+.camp-button,.camp-secondary,.camp-form .fi-sc-wizard-footer .fi-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: .55em;
+    border: 1px solid transparent; border-radius: .65rem; padding: .65em 1.15em;
+    font-family: inherit; font-weight: 750; text-decoration: none; min-height: 44px; cursor: pointer;
+}
+.camp-button, .camp-form .fi-sc-wizard-footer .fi-btn.fi-color-primary { background: var(--orange); color: #123529; }
+.camp-hero .camp-button { font-size: 1.16rem; border-radius: .9rem; }
+.camp-button span { transition: transform .18s; }
+.camp-button:is(:hover,:focus-visible) span { transform: translateX(4px); }
+.camp-button:active,.camp-secondary:active { filter: brightness(.93); }
+.hero-sun,.hero-trail { position: absolute; pointer-events: none; color: var(--orange); }
+.hero-sun { right: 1%; top: 4%; width: 6%; }
+.hero-trail { width: 24%; right: -1%; bottom: .5%; color: #b85b22; }
+.trail-dots { stroke: currentColor; stroke-width: 3.6; stroke-dasharray: .1 9; stroke-linecap: round; }
+.camp-mask { stroke: white; stroke-width: 8; fill: none; }
+.camp-story { display: grid; align-items: center; grid-template-columns: .86fr 1fr; gap: clamp(2rem,4.5vw,4.25rem); padding-block: clamp(1.8rem,2.4vw,3rem); }
+.camp-story-photo { overflow: hidden; border-radius: 1rem; }
+.camp-story img { display: block; width: 100%; aspect-ratio: 1.85; height: auto; object-fit: cover; object-position: center 35%; border-radius: 1rem; }
+.camp-story .camp-kicker { color: #994716; margin-bottom: .65rem; }
+.camp-story h2, .camp-register-head h2 { font-size: clamp(2.15rem,3vw,2.8rem); }
+.camp-bank summary { cursor: pointer; text-decoration: underline; text-underline-offset: .25em; }
+.camp-devotion,.camp-story blockquote { max-width: 59ch; margin: 1rem 0 0; line-height: 1.6; }
+.camp-story blockquote { border-left: 2px solid var(--orange); padding-left: 1rem; }
+.camp-story cite { display: block; font-size: .85rem; margin-top: .35rem; }
+.camp-credit { white-space: nowrap; }
+.camp-footer .camp-credit a { color: #ffc097; font-weight: 700; text-decoration: underline; text-underline-offset: .2em; }
+@media (min-width:1001px) {
+    .camp-hero-photos {
+        left: auto;
+        width: auto;
+        max-width: 100%;
+        aspect-ratio: 1902 / 827;
+        mask-image: linear-gradient(to right, transparent, black 24%);
+    }
+}
+.camp-register-head { background: var(--pine); color: var(--paper); }
+.camp-register-head .camp-wrap { min-height: clamp(7.5rem,9vw,9rem); display: flex; align-items: center; justify-content: space-between; position: relative; gap: 1rem; padding-block: 1.5rem; }
+.camp-register-head .camp-kicker { color: var(--orange); margin-bottom: .55em; }
+.camp-register-head svg { width: 32%; max-height: 7.5rem; align-self: end; margin-bottom: -1.5rem; color: var(--orange); }
+.camp-register-grid { display: grid; align-items: start; grid-template-columns: minmax(0,1.77fr) minmax(0,1fr); gap: 1.5rem; padding-block: clamp(1.5rem,2.5vw,3rem); }
+.camp-form { min-width: 0; --primary-600: var(--pine); }
+.camp-form .fi-sc-wizard.fi-contained,.camp-payment,.camp-notice {
+    background: #fff; border: 1px solid var(--rule); box-shadow: none; border-radius: 1rem;
+}
+.camp-form .fi-sc-wizard-header { border: 0; padding: 1rem 1.25rem 0; display: flex; justify-content: space-between; }
+.camp-form .fi-sc-wizard-header-step { align-items: center; }
+.camp-form .fi-sc-wizard-header-step-btn { padding: .35rem; gap: .55rem; }
+.camp-form .fi-sc-wizard-header-step-separator { display: none; }
+.camp-form .fi-sc-wizard-header-step:not(:last-child) { flex: 1; }
+.camp-form .fi-sc-wizard-header-step:not(:last-child)::after { content: ''; height: 1px; background: var(--rule); flex: 1; margin-inline: .4rem; }
+.camp-form .fi-sc-wizard-header-step .fi-sc-wizard-header-step-icon-ctn { width: 2.15rem; height: 2.15rem; border: 1px solid #ab9e89; }
+.camp-form .fi-sc-wizard-header-step:is(.fi-active,.fi-completed) .fi-sc-wizard-header-step-icon-ctn { background: var(--pine); border-color: var(--pine); }
+.camp-form .fi-sc-wizard-header-step.fi-active .fi-sc-wizard-header-step-number { color: white; }
+.camp-form .fi-sc-wizard-step.fi-active { padding: clamp(1.2rem,2vw,2.4rem); }
+.camp-step-heading,.camp-payment h3,.camp-notice h3 { font-size: clamp(1.5rem,1.9vw,1.8rem); }
+.camp-form .fi-fo-field-label-content { font: 550 1rem/1.4 "DM Sans",system-ui,sans-serif; color: var(--pine); }
+.camp-form .fi-input-wrp { background: white; border: 1px solid #b4ad9f; box-shadow: none; }
+.camp-form .fi-input-wrp:focus-within,.camp-form .fi-fo-file-upload:focus-within { outline: 2px solid var(--pine); outline-offset: 2px; }
+.camp-form .fi-invalid { border-color: #b32c24; }
+.camp-form :is(.fi-input,.fi-select-input) { min-height: 44px; font-size: 1rem; }
+.camp-form .filepond--panel-root { background: transparent; border: 1.5px dashed #b4ad9f; border-radius: .65rem; }
+.camp-form .filepond--drop-label { color: var(--pine); min-height: 4.5rem; font: 600 1rem "DM Sans",sans-serif; }
+.camp-form .filepond--drop-label label { cursor: pointer; }
+.camp-form .fi-sc-wizard-footer { padding: 0 clamp(1.2rem,2vw,2.4rem) 1.4rem; }
+.camp-form .fi-sc-wizard-footer .fi-btn svg { color: inherit; }
+.camp-payment,.camp-notice { padding: clamp(1.35rem,2.1vw,2.25rem); }
+.camp-payment { background: #f1ece2; position: relative; }
+.camp-payment h3 { font-size: 1.5rem; margin-bottom: 1rem; }
+.camp-price { font-weight: 750; font-size: 1.08rem; }
+.camp-price strong { display: block; font-size: clamp(2rem,2.55vw,2.4rem); }
+.payment-details p { margin-block: 1rem; }
+.payment-toggle { display: none; }
+.payment-actions { display: flex; flex-wrap: wrap; gap: .65rem; margin: 1.2rem 0; }
+.camp-secondary { color: var(--pine); background: transparent; border-color: currentColor; }
+.camp-secondary.solid { background: var(--pine); color: white; }
+.camp-qr { max-width: 100%; height: auto!important; margin: 1rem auto; }
+.camp-payment textarea { width: 100%; padding: .5rem; background: white; }
+.payment-row { display: flex; align-items: center; gap: 1rem; border-top: 1px solid var(--rule); padding: 1rem 0; }
+.payment-row svg { width: 2rem; flex: none; }
+.payment-row a,.camp-textlink,.camp-form .fi-fo-field-label a { display: block; font-weight: 700; text-decoration: underline; text-underline-offset: .22em; }
+.camp-fine,.camp-bank { font-size: .9rem; }
+.camp-bank p { white-space: pre-line; }
+.camp-notice p { margin: 1rem 0; }
+.camp-footer { padding-block: 1.6rem; color: var(--paper); background: var(--pine); font-size: .95rem; }
+.camp-footer address { font-style: normal; }
+.camp-footer a { overflow-wrap: anywhere; }
+.camp-site [x-cloak],.camp-site [hidden] { display: none!important; }
+@media(max-width: 1000px) {
+    .camp-register-grid { grid-template-columns: 1fr; }
+}
+@media(max-width: 799px) {
+    .camp-navigation { display: none; }
+    .camp-mobile-menu { display: block; position: relative; }
+    .camp-mobile-menu summary { display: grid; place-items: center; width: 44px; height: 44px; cursor: pointer; list-style: none; }
+    .camp-mobile-menu svg { width: 1.8rem; }
+    .camp-site summary::-webkit-details-marker { display: none; }
+    .camp-mobile-menu nav { display: grid; position: absolute; right: 0; width: max-content; padding: .4rem 1rem; border: 1px solid var(--rule); border-radius: .7rem; background: var(--paper); }
+    .camp-mobile-menu nav a { padding: .7rem .3rem; }
+    .camp-footer .camp-wrap { flex-wrap: wrap; }
+}
+@media(max-width: 699px) {
+    .camp-wrap { width: calc(100% - 2.5rem); }
+    .camp-brand { gap: .6rem; }
+    .camp-hero { display: block; min-height: 0; }
+    .camp-hero-photos { display: block; position: relative; width: 100%; height: auto; aspect-ratio: 800 / 662; }
+    .camp-hero::before { z-index: 0; height: 12vw; top: calc(82.75vw - 12vw); background: linear-gradient(transparent,var(--pine)); pointer-events: none; }
+    .camp-hero-copy { padding: .75rem 0 1.6rem; }
+    .camp-hero-copy .camp-kicker { display: none; }
+    .camp-hero h1 { font-size: clamp(2.35rem,9.8vw,4.1rem); }
+    .camp-date,.camp-place { display: flex; margin: 1rem 0 0; font-size: 1.1rem; }
+    .camp-place { margin: .3rem 0 1.2rem; }
+    .camp-hero .camp-button { width: 100%; }
+    .hero-sun { width: 13%; top: calc(82.75vw - 1.65rem); right: 5%; }
+    .hero-trail { bottom: 5.8rem; width: 23%; color: var(--orange); }
+    .camp-story { display: flex; flex-direction: column-reverse; align-items: stretch; gap: 1.25rem; padding-block: 1.8rem; }
+    .camp-story h2 { font-size: clamp(1.95rem,7.2vw,2.8rem); }
+
+    .camp-story img { aspect-ratio: 2.1; }
+    .camp-register-head .camp-wrap { align-items: start; flex-direction: column; gap: 0; padding-block: 1.25rem 0; overflow: hidden; }
+    .camp-register-head h2 { font-size: clamp(2.05rem,8vw,3rem); }
+    .camp-register-head svg { width: 48%; height: 2.7rem; margin: 0; }
+    .camp-register-grid { gap: 1.5rem; }
+    .camp-form .fi-sc-wizard.fi-contained { background: transparent; border: none; }
+    .camp-form .fi-sc-wizard-header { position: relative; padding: 0 0 1rem; border: 0; counter-reset: stage; }
+    .camp-form .fi-sc-wizard-header-step { counter-increment: stage; display: flex; flex: 1; }
+    .camp-form .fi-sc-wizard-header-step-btn,.camp-form .fi-sc-wizard-header-step:not(:last-child)::after { display: none; }
+    .camp-form .fi-sc-wizard-header-step.fi-active::before { content: "Etapa " counter(stage) " de 3"; position: absolute; left: 0; top: 0; font-weight: 750; }
+    .camp-form .fi-sc-wizard-header { padding-top: 1.85rem; gap: .35rem; }
+    .camp-form .fi-sc-wizard-header-step { height: .5rem; background: #e1d9cb; border-radius: 1rem; overflow: hidden; position: static; }
+    .camp-form .fi-sc-wizard-header-step::after,.camp-form .fi-sc-wizard-header-step:not(:last-child)::after {
+        content: ''; display: block; margin: 0; width: 100%; height: 100%; background: var(--orange); transform: scaleX(0); transform-origin: left; transition: transform .2s;
+    }
+    .camp-form .fi-sc-wizard-header-step:is(.fi-active,.fi-completed)::after { transform: scaleX(1); }
+    .camp-form .fi-sc-wizard-step.fi-active { padding: .45rem 0 1.25rem; }
+    .camp-form .fi-sc-wizard-footer { padding: 0; }
+    .camp-form .fi-sc-wizard-footer > div:has(.fi-color-primary),.camp-form .fi-sc-wizard-footer > div:last-child { flex: 1; }
+    .camp-form .fi-sc-wizard-footer :is(.fi-btn,.camp-button) { width: 100%; }
+    .camp-step-heading { font-size: 1.7rem; }
+    .camp-payment { padding: 1rem; background: #f5f1e9; }
+    .camp-payment h3 { margin-bottom: .25rem; font-size: 1.4rem; }
+    .camp-price,.camp-price strong { display: inline; font: 550 1rem "DM Sans",sans-serif; letter-spacing: normal; }
+    .payment-toggle { display: block; position: absolute; inset: 0 0 auto; height: 4.85rem; width: 100%; cursor: pointer; }
+    .payment-toggle svg { margin-left: auto; margin-right: 1rem; width: 1.35rem; transition: transform .18s; }
+    .payment-toggle[aria-expanded=true] svg { transform: rotate(180deg); }
+    .payment-details { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows .18s,visibility .18s; }
+    .payment-details.is-open { grid-template-rows: 1fr; visibility: visible; }
+    .payment-details > div { min-height: 0; overflow: hidden; }
+}
+@media(prefers-reduced-motion:reduce) {
+    .camp-site *, .camp-site *::before,.camp-site *::after { transition-duration: 0s!important; scroll-behavior: auto!important; }
+}
+
+.camp-header {
+    position: sticky;
+    top: 0;
+    background: var(--paper);
+    z-index: 8;
+}
+.camp-site :is(#acampamento,#mae-dos-campistas,#formulario,#pagamento,.camp-step-heading,[data-field-wrapper],.fi-sc-wizard-header-step) {
+    scroll-margin-top: clamp(4rem,4.8vw,4.25rem);
+}
+.camp-form .filepond--drop-label label {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .65rem;
+    font: 600 1rem "DM Sans",sans-serif;
+    color: var(--pine);
+}
+.camp-form .filepond--drop-label label::before {
+    content: '';
+    width: 1.35rem;
+    height: 1.35rem;
+    background: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23173d32' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 15V3m-5 5 5-5 5 5M3 15v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4'/%3E%3C/svg%3E");
+}
+@media(max-width:699px) {
+    .camp-form .fi-sc-wizard-step .fi-sc { row-gap: 1rem; }
+    .hero-trail .trail-dots { stroke-width: 6; stroke-dasharray: .2 12; }
+}
+
+.camp-form .fi-sc-wizard-header-step.fi-active .fi-sc-wizard-header-step-label { color: var(--pine); }
+@media (min-width:700px) and (max-width:1000px) {
+    .camp-hero { min-height: clamp(19rem,40vw,25rem); }
+    .camp-hero h1 { font-size: 5.65vw; }
+    .camp-hero-copy { padding-block: 2rem; }
+    .camp-hero .hero-sun { top: .6rem; right: auto; left: 5%; width: 2.5rem; }
+}

@@ -218,6 +218,10 @@ class RegistrationAccessGuard
     {
         $settings = $this->ensureCodes($settings);
 
+        if (! $settings->equipe_trabalho_habilitada) {
+            return RootRegistrationRedirectEnum::Campistas->routeName();
+        }
+
         return (RootRegistrationRedirectEnum::tryFrom(
             (string) $this->settingValue($settings, 'redirecionamento_pagina_inicial_inscricoes'),
         ) ?? RootRegistrationRedirectEnum::Campistas)->routeName();

@@ -40,9 +40,19 @@ enum FamilyReportType: string
         };
     }
 
+    public function acceptsFamilyFilters(): bool
+    {
+        return ! in_array($this, [self::Accountability, self::Closure], true);
+    }
+
+    public function permission(): string
+    {
+        return 'report_'.$this->value;
+    }
+
     public function canBeAccessedBy(User $user): bool
     {
-        return $user->can('export', Campista::class)
+        return ($user->can('export', Campista::class) || $user->can($this->permission()))
             && ($this !== self::Health || $user->can('report_health'))
             && (! in_array($this, [self::Closure, self::Payments, self::Debts, self::Accountability], true) || $user->can('view_any_lancamento'));
     }

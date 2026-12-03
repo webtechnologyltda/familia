@@ -2,8 +2,10 @@
 
 namespace App\Filament\Resources\CampistaResource;
 
+use App\Support\Tribes\TribeColor;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\ImageColumn;
+use Filament\Tables\Columns\SelectColumn;
 use Filament\Tables\Columns\TextColumn;
 
 abstract class CampistaTable
@@ -29,7 +31,14 @@ abstract class CampistaTable
             TextColumn::make('form_data.telefone_contato')->label('Telefone'),
             TextColumn::make('form_data.cidade')->label('Cidade'),
             TextColumn::make('status')->badge(),
-            TextColumn::make('tribo.cor')->label('Tribo'),
+            SelectColumn::make('tribo_id')
+                ->label('Tribo')
+                ->options(fn (): array => TribeColor::options())
+                ->rememberOptions()
+                ->native(false)
+                ->allowOptionsHtml()
+                ->placeholder('Sem tribo')
+                ->authorize(fn ($record): bool => auth()->user()->can('update', $record) || auth()->user()->can('updateTribo_campista')),
             TextColumn::make('forma_pagamento')->label('Pagamento')->badge(),
             IconColumn::make('presenca')->label('Presença')->boolean(),
         ];

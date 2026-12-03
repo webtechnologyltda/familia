@@ -5,58 +5,55 @@ namespace App\Filament\Resources\LancamentoResource\Pages;
 use App\Actions\AllocateFamilyPayment;
 use App\Enums\FormaPagamento;
 use App\Enums\StatusLacamento;
-use App\Enums\TipoLacamento;
 use App\Filament\Resources\LancamentoResource;
-use App\Filament\Resources\LancamentoResource\Forms\LancamentoForm;
 use App\Models\Lancamento;
+use App\Settings\GeneralSettings;
 use Filament\Actions;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
+use App\Support\Financeiro\BRL;
+use App\Filament\Forms\Components\MoneyInput;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
+use Filament\Schemas\Components\Utilities\Get;
 
 class ListLancamentos extends ListRecords
 {
+    use Concerns\HasLancamentoHelpAction;
+
     protected static string $resource = LancamentoResource::class;
 
     protected function getHeaderActions(): array
     {
         return [
+            $this->lancamentoHelpAction(),
             Actions\CreateAction::make(),
             Actions\Action::make('ratear')
                 ->label('Receber por inscrição')
                 ->authorize(fn () => auth()->user()->can('update_lancamento'))
                 ->schema([
-                    Select::make('forma')->label('Forma de pagamento')->options([1 => 'Pix', 2 => 'Dinheiro', 3 => 'Cartão'])->required(),
-                    Repeater::make('items')->label('Rateio por família ou equipe')->minItems(1)->required()->schema([
-                        Select::make('charge')->label('Cobrança pendente')->options(fn () => Lancamento::whereNotNull('registration_id')->where('status', StatusLacamento::Pendente)->orderBy('nome')->get(['id', 'nome', 'valor'])->mapWithKeys(fn ($entry) => [$entry->id => $entry->nome.' (#'.$entry->id.') · R$ '.number_format($entry->valor / 100, 2, ',', '.')]))->searchable()->distinct()->required(),
-                        TextInput::make('amount')->label('Valor recebido')->prefix('R$')->numeric()->minValue(0.01)->step(0.01)->required(),
+                    Select::make('forma')->label('Forma de pagamento')->options([1 => 'Pix', 2 => 'Dinheiro', 3 => 'Cartão'])->live()->required(),
+                    TextInput::make('parcelas')->label('Parcelas no cartão')->integer()->minValue(1)
+                        ->maxValue(fn () => app(GeneralSettings::class)->cartao_maximo_parcelas)
+                        ->default(1)->visible(fn (Get $get) => (int) $get('forma') === FormaPagamento::Cartao->value)->required(),
+                    Repeater::make('items')->label('Rateio por inscrição')->minItems(1)->required()->schema([
+                        Select::make('charge')->label('Cobrança pendente')->options(fn () => Lancamento::cobrancasDeInscricoesHabilitadas()->where('status', StatusLacamento::Pendente)->orderBy('nome')->get(['id', 'nome', 'valor'])->mapWithKeys(fn ($entry) => [$entry->id => $entry->nome.' (#'.$entry->id.') · R$ '.BRL::format($entry->valor)]))->searchable()->distinct()->required(),
+                        MoneyInput::make('amount')->label('Valor recebido')->centsBetween(1, 2147483647)->required(),
                     ]),
                 ])
                 ->action(function (array $data) {
                     $amounts = [];
                     foreach ($data['items'] as $item) {
-                        $amounts[$item['charge']] = (int) round($item['amount'] * 100);
+                        $amounts[$item['charge']] = $item['amount'];
                     }
-                    AllocateFamilyPayment::execute($amounts, FormaPagamento::from((int) $data['forma']));
+                    AllocateFamilyPayment::execute($amounts, FormaPagamento::from((int) $data['forma']), (int) ($data['parcelas'] ?? 1));
                     Notification::make()->success()->title('Pagamento registrado')->send();
                 }),
             Actions\Action::make('lote')
                 ->label('Registrar lançamentos em lote')
                 ->authorize(fn () => auth()->user()->can('create', Lancamento::class))
-                ->schema([
-                    Repeater::make('lancamentos')->label('Lançamentos')->minItems(1)->required()
-                        ->schema(LancamentoForm::getFormSchema()),
-                ])
-                ->databaseTransaction()
-                ->action(function (array $data) {
-                    foreach ($data['lancamentos'] as $values) {
-                        $values['valor'] = abs($values['valor']) * ((int) $values['tipo'] === TipoLacamento::Despesa->value ? -1 : 1);
-                        Lancamento::create($values + ['user_id' => auth()->id()]);
-                    }
-                    Notification::make()->title('Lote registrado')->success()->send();
-                }),
+                ->url(fn () => LancamentoResource::getUrl('batch')),
         ];
     }
 

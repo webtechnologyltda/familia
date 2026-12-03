@@ -8,11 +8,14 @@ use App\Enums\CardReconciliationMode;
 use App\Enums\LiberacaoInscricoesEquipeTrabalhoStatusEnum;
 use App\Enums\LiberacaoInscricoesStatusEnum;
 use App\Enums\RootRegistrationRedirectEnum;
+use App\Filament\Forms\BrazilianPhoneInput;
 use App\Settings\GeneralSettings;
 use App\Support\RegistrationAccessGuard;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
+use App\Filament\Forms\Components\MoneyInput;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
@@ -41,7 +44,18 @@ class GeneralSettingsPage extends Page
     public function save(): void
     {
         abort_unless(static::canAccess(), 403);
-        app(GeneralSettings::class)->fill($this->form->getState())->save();
+        $values = $this->form->getState();
+        \Illuminate\Support\Facades\DB::transaction(function () use ($values): void {
+            $settings = app(GeneralSettings::class);
+            $before = json_decode($settings->toJson(), true, flags: JSON_THROW_ON_ERROR);
+            $settings->fill($values)->save();
+            $after = json_decode($settings->toJson(), true, flags: JSON_THROW_ON_ERROR);
+            $changed = array_keys(array_filter($after, fn ($value, $key) => $value !== ($before[$key] ?? null), ARRAY_FILTER_USE_BOTH));
+            if ($changed) {
+                $subject = \Spatie\LaravelSettings\Models\SettingsProperty::where('group', $settings::group())->where('name', $changed[0])->firstOrFail();
+                \App\Models\Audit::recordEvent($subject, 'updated', \Illuminate\Support\Arr::only($before, $changed), \Illuminate\Support\Arr::only($after, $changed));
+            }
+        });
         Notification::make()->success()->title('Configurações salvas')->send();
     }
 
@@ -49,7 +63,7 @@ class GeneralSettingsPage extends Page
 
     protected static ?int $navigationSort = 99;
 
-    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-cog-6-tooth';
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-adjustments-horizontal';
 
     protected static string|\UnitEnum|null $navigationGroup = 'Configurações';
 
@@ -62,29 +76,38 @@ class GeneralSettingsPage extends Page
                 Grid::make()
                     ->columns(12)
                     ->schema([
-                        Section::make('Contato do Atendente')
+                        Section::make('Pagamento e atendimento no site')
+                            ->description('Estas informações aparecem nas inscrições de famílias e da equipe de trabalho.')
                             ->schema([
-                                TextInput::make('telefone_atendente')
-                                    ->required(),
-                            ])
-                            ->columnSpan([
-                                'default' => 'full',
-                                'md' => '6',
-                                'lg' => '3',
-                            ])
-                            ->icon('heroicon-o-phone'),
+                                BrazilianPhoneInput::make('telefone_atendente')->label('WhatsApp do atendente')
+                                    ->required()->maxLength(25)
+                                    ->regex('/^(?:\+?55[ .-]?)?\(?[1-9]\d\)?[ .-]?(?:\d[ .-]?)?\d{4}[ .-]?\d{4}$/')
+                                    ->helperText('Informe o DDD e o número.'),
+                                Textarea::make('dados_bancarios')->label('Dados da conta')
+                                    ->helperText('Informe favorecido, instituição e dados para transferência.')
+                                    ->rows(4)->maxLength(1000),
+                                Textarea::make('pix_copia_cola')->label('Pix copia e cola')
+                                    ->helperText('O site gera o QR Code a partir deste mesmo código.')
+                                    ->rows(3)->maxLength(512)->columnSpanFull(),
+                            ])->columns(2)->columnSpanFull(),
 
                         Section::make('Acesso às inscrições')->schema([
-                            Select::make('redirecionamento_pagina_inicial_inscricoes')->label('Página inicial')->options(RootRegistrationRedirectEnum::configurationOptions())->required(),
+                            Toggle::make('equipe_trabalho_habilitada')
+                                ->label('Habilitar equipe de trabalho')
+                                ->helperText('Ativa as inscrições da equipe no site e a gestão de integrantes e grupos no painel.')
+                                ->live(),
+                            Select::make('redirecionamento_pagina_inicial_inscricoes')->label('Página inicial')
+                                ->visible(fn (Get $get): bool => (bool) $get('equipe_trabalho_habilitada'))->options(RootRegistrationRedirectEnum::configurationOptions())->required(),
                             Toggle::make('exigir_link_acesso_inscricoes_campistas')->label('Exigir link de acesso para famílias'),
                             Placeholder::make('url_familias')->label('Link de acesso para famílias')->content(fn () => app(RegistrationAccessGuard::class)->accessUrl('campistas')),
-                            Toggle::make('exigir_link_acesso_inscricoes_equipe_trabalho')->label('Exigir link de acesso para equipe'),
-                            Placeholder::make('url_equipe')->label('Link de acesso para equipe')->content(fn () => app(RegistrationAccessGuard::class)->accessUrl('equipe_trabalho')),
+                            Toggle::make('exigir_link_acesso_inscricoes_equipe_trabalho')->label('Exigir link de acesso para equipe')
+                                ->visible(fn (Get $get): bool => (bool) $get('equipe_trabalho_habilitada')),
+                            Placeholder::make('url_equipe')->label('Link de acesso para equipe')
+                                ->visible(fn (Get $get): bool => (bool) $get('equipe_trabalho_habilitada'))->content(fn () => app(RegistrationAccessGuard::class)->accessUrl('equipe_trabalho')),
                         ])->columnSpanFull(),
                         Section::make('Valores por integrante')->schema(array_map(
-                            fn ($key, $label) => TextInput::make($key)->label($label)->prefix('R$')->numeric()->minValue(0)->step(0.01)->required()
-                                ->formatStateUsing(fn ($state) => $state / 100)
-                                ->dehydrateStateUsing(fn ($state) => (int) round($state * 100)),
+                            fn ($key, $label) => MoneyInput::make($key)->label($label)->centsBetween(0, 2147483647)->required()
+                                ->visible(fn (Get $get): bool => $key === 'valor_acampamento' || $get('equipe_trabalho_habilitada')),
                             ['valor_acampamento', 'valor_equipe_interna', 'valor_equipe_externa'],
                             ['Família', 'Equipe interna', 'Equipe externa'],
                         ))->columns(3)->columnSpanFull(),
@@ -101,7 +124,10 @@ class GeneralSettingsPage extends Page
                                 TextInput::make('qtd_max_vagas')->label('Limite de participantes')->integer()->minValue(0),
                                 Select::make('liberacao_inscricoes_equipe_trabalho_status')
                                     ->label('Status das Inscrições Equipe de Trabalho')
-                                    ->options(LiberacaoInscricoesEquipeTrabalhoStatusEnum::class)
+                                ->visible(fn (Get $get): bool => (bool) $get('equipe_trabalho_habilitada'))
+                                    ->options(collect(LiberacaoInscricoesEquipeTrabalhoStatusEnum::cases())->mapWithKeys(
+                                        fn (LiberacaoInscricoesEquipeTrabalhoStatusEnum $status) => [$status->value => $status->getLabel()],
+                                    )->all())
                                     ->native(false)
                                     ->selectablePlaceholder(false)
                                     ->live()
@@ -113,7 +139,9 @@ class GeneralSettingsPage extends Page
 
                                 Select::make('liberacao_inscricoes_status')
                                     ->label('Status das Inscrições Campistas')
-                                    ->options(LiberacaoInscricoesStatusEnum::class)
+                                    ->options(collect(LiberacaoInscricoesStatusEnum::cases())->mapWithKeys(
+                                        fn (LiberacaoInscricoesStatusEnum $status) => [$status->value => $status->getLabel()],
+                                    )->all())
                                     ->native(false)
                                     ->selectablePlaceholder(false)
                                     ->live()

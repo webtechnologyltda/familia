@@ -18,7 +18,7 @@ class EditCategoriaLancamento extends EditRecord
     {
         return [
             DeleteAction::make()
-                ->visible(fn (): bool => ! $this->record->isSystemDefault()),
+                ->visible(fn (): bool => ! $this->record->isSystemDefault() && ! \App\Models\Lancamento::withCategories([$this->record->id])->exists()),
         ];
     }
 

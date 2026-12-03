@@ -48,7 +48,7 @@ class CampistaForm extends Component implements HasActions, HasSchemas
 
     public function form(Schema $schema): Schema
     {
-        return $schema->statePath('data')->components(FamilyRegistrationForm::fields(terms: true));
+        return $schema->statePath('data')->components(FamilyRegistrationForm::publicSteps('Inscrever família'));
     }
 
     public function submitForm(): void
