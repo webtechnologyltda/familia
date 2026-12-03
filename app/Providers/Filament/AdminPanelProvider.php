@@ -75,7 +75,7 @@ class AdminPanelProvider extends PanelProvider
             ])
 //            ->topNavigation()
             ->maxContentWidth(Width::ScreenTwoExtraLarge)
-            ->favicon(asset('img/familia_light.png'))
+            ->favicon(asset('img/familia_light.webp'))
             ->darkMode(false)
             ->defaultThemeMode(ThemeMode::Light)
             ->brandName('Acampamento de Famílias')

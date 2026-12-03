@@ -62,7 +62,7 @@ class CampistasRelationManager extends RelationManager
                     ->alignCenter()
                     ->size(48)
                     ->grow(false)
-                    ->defaultImageUrl(asset('img/logo.png'))
+                    ->defaultImageUrl(asset('img/logo.webp'))
                     ->label('Foto'),
 
                 TextColumn::make('nome')
