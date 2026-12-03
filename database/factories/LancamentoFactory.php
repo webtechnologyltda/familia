@@ -25,7 +25,7 @@ class LancamentoFactory extends Factory
             'descricao' => $this->faker->sentence(),
             'comprador' => $this->faker->name(),
             'data' => $this->faker->dateTime(),
-            'valor' => $this->faker->randomFloat(2, 0, 1000),
+            'valor' => $this->faker->numberBetween(0, 100000),
             'tipo' => $this->faker->randomElement([TipoLacamento::Receita->value,TipoLacamento::Doacao->value,TipoLacamento::Despesa->value]),
             'status' => $this->faker->randomElement([StatusLacamento::Pago->value,StatusLacamento::Cancelado->value,StatusLacamento::Pendente->value,]),
             'forma_pagamento' => $this->faker->randomElement([FormaPagamento::Dinheiro->value, FormaPagamento::Pix->value]),

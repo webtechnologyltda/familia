@@ -6,12 +6,11 @@ use Filament\Support\Contracts\HasColor;
 use Filament\Support\Contracts\HasIcon;
 use Filament\Support\Contracts\HasLabel;
 
-enum StatusLacamento: int implements HasColor, HasLabel, HasIcon
+enum StatusLacamento: int implements HasColor, HasIcon, HasLabel
 {
     case Pendente = 0;
     case Pago = 1;
     case Cancelado = 2;
-
 
     public function getColor(): string|array|null
     {
@@ -25,9 +24,9 @@ enum StatusLacamento: int implements HasColor, HasLabel, HasIcon
     public function getIcon(): ?string
     {
         return match ($this) {
-            self::Pendente => 'fas-clock',
-            self::Pago => 'polaris-payment-icon',
-            self::Cancelado => 'fas-xmark'
+            self::Pendente => 'heroicon-o-document-text',
+            self::Pago => 'heroicon-o-document-text',
+            self::Cancelado => 'heroicon-o-document-text'
         };
     }
 

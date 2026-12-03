@@ -1,15 +1,57 @@
 <?php
 
-use App\Livewire\CampistaForm;
+use App\Actions\Reports\ExportFamilyReportHtmlAction;
+use App\Http\Controllers\Admin\ReportExportFileController;
+use App\Http\Controllers\FamilyInvitationController;
+use App\Settings\GeneralSettings;
+use App\Support\RegistrationAccessGuard;
+use App\Support\Reports\FamilyReportType;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    $settings = app(\App\Settings\GeneralSettings::class);
-//    dd($settings);
+$campistaRegistrationPage = function (Request $request, RegistrationAccessGuard $accessGuard) {
+    $settings = $accessGuard->ensureCodes();
+
+    if (! $accessGuard->canAccess($request, RegistrationAccessGuard::AUDIENCE_CAMPISTAS, $settings)) {
+        return $accessGuard->forbiddenResponse();
+    }
+
     return view('welcome', compact('settings'));
-    // return redirect()->route('inscricao-equipe-trabalho');
-})->name('welcome');
-//Route::get('/campista', CampistaForm::class,);
+};
+
+$workTeamRegistrationPage = function (Request $request, RegistrationAccessGuard $accessGuard) {
+    $settings = $accessGuard->ensureCodes();
+
+    abort_unless($settings->equipe_trabalho_habilitada, 404);
+
+    if (! $accessGuard->canAccess($request, RegistrationAccessGuard::AUDIENCE_EQUIPE_TRABALHO, $settings)) {
+        return $accessGuard->forbiddenResponse();
+    }
+
+    return view('incricao-equipe-trabalho-page', compact('settings'));
+};
+
+Route::get('/inscricao-familia/acesso/{codigo}', function (Request $request, string $codigo, RegistrationAccessGuard $accessGuard) {
+    if (! $accessGuard->authorizeUsingCode($request, RegistrationAccessGuard::AUDIENCE_CAMPISTAS, $codigo)) {
+        return $accessGuard->forbiddenResponse();
+    }
+
+    return redirect()->route($accessGuard->targetRouteName(RegistrationAccessGuard::AUDIENCE_CAMPISTAS));
+})->name('campista.access');
+
+Route::get('/inscricao-equipe-trabalho/acesso/{codigo}', function (Request $request, string $codigo, RegistrationAccessGuard $accessGuard) {
+    abort_unless(app(GeneralSettings::class)->equipe_trabalho_habilitada, 404);
+
+    if (! $accessGuard->authorizeUsingCode($request, RegistrationAccessGuard::AUDIENCE_EQUIPE_TRABALHO, $codigo)) {
+        return $accessGuard->forbiddenResponse();
+    }
+
+    return redirect()->route($accessGuard->targetRouteName(RegistrationAccessGuard::AUDIENCE_EQUIPE_TRABALHO));
+})->name('inscricao-equipe-trabalho.access');
+
+Route::get('/', fn (Request $request, RegistrationAccessGuard $accessGuard) => $accessGuard->rootRedirectRouteName() === 'campista' ? $campistaRegistrationPage($request, $accessGuard) : redirect()->route('inscricao-equipe-trabalho'))->name('welcome');
+
+Route::get('/inscricao-familia', $campistaRegistrationPage)->name('campista');
 
 Route::get('/politica-privacidade', function () {
     return view('politica-privacidade');
@@ -20,9 +62,33 @@ Route::get('/termos-inscricao', function () {
 })->name('termos-inscricao');
 
 Route::get('/pdf/{filename}', function ($filename) {
-    return response()->file(asset('pdf/' . $filename));
-})->name('pdf.show');
+    return response()->file(public_path('pdf/'.$filename));
+})->whereIn('filename', ['termo.pdf', 'termo_equipe.pdf'])->name('pdf.show');
 
-Route::get('/inscricao-equipe-trabalho', function () {
-    return view('incricao-equipe-trabalho-page');
-})->name('inscricao-equipe-trabalho');
+Route::get('/inscricao-equipe-trabalho', $workTeamRegistrationPage)->name('inscricao-equipe-trabalho');
+
+Route::get('/admin/relatorios/previa/{type}', function (Request $request, FamilyReportType $type, ExportFamilyReportHtmlAction $report) {
+    abort_unless($request->user()->canAccessPanel(\Filament\Facades\Filament::getPanel('admin')), 403);
+
+    return response($report->output($type, $request->only(['tribo_id', 'presenca']), $request->user()))
+        ->header('Cache-Control', 'private, no-store');
+})->middleware('auth')->name('admin.reports.preview');
+
+Route::get('/admin/relatorios/arquivos/{reportExport}', ReportExportFileController::class)
+    ->middleware('auth')->name('admin.reports.exports.file');
+
+Route::middleware(['signed', 'throttle:30,1'])->group(function () {
+    Route::get('/convite/{family}/{key}', [FamilyInvitationController::class, 'show'])->name('family.invitation');
+    Route::post('/convite/{family}/{key}', [FamilyInvitationController::class, 'confirm']);
+});
+
+Route::get('/admin/financeiro/comprovantes/{lancamento}/{indice}', function (\App\Models\Lancamento $lancamento, int $indice) {
+    abort_unless(auth()->user()->canAccessPanel(\Filament\Facades\Filament::getPanel('admin')), 403);
+    \Illuminate\Support\Facades\Gate::authorize('view', $lancamento);
+    $file = ((array) $lancamento->comprovante)[$indice] ?? null;
+    abort_unless(is_string($file) && filled($file), 404);
+    $disk = \Illuminate\Support\Facades\Storage::disk(config('filament.default_filesystem_disk'));
+    abort_unless($disk->exists($file), 404);
+
+    return $disk->download($file, null, ['Content-Type' => 'application/octet-stream']);
+})->whereNumber('indice')->middleware('auth')->name('financeiro.comprovante');

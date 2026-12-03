@@ -4,69 +4,46 @@ namespace App\Filament\Widgets;
 
 use App\Enums\StatusInscricao;
 use App\Models\Campista;
-use BezhanSalleh\FilamentShield\Traits\HasWidgetShield;
 use Leandrocfe\FilamentApexCharts\Widgets\ApexChartWidget;
 
 class VlvFormDataChart extends ApexChartWidget
 {
+    protected static ?string $chartId = 'situacaoInscricoes';
 
-    use HasWidgetShield;
-    protected static ?string $heading = 'Panorama das Inscrições';
+    protected static ?string $heading = 'Situação das inscrições';
 
-    protected static ?string $pollingInterval = '60s';
+    protected static bool $darkMode = false;
 
-    protected static ?string $loadingIndicator = 'Loading...';
+    protected ?string $pollingInterval = '60s';
 
-    /**
-     * Chart Id
-     */
-    protected static ?string $chartId = 'panoramaInscricoesBasicRadialBarChart';
+    public static function canView(): bool
+    {
+        return auth()->user()?->can('view_any_campista') ?? false;
+    }
 
-    protected  static ?int $sort  = 3;
-
-    /**
-     * Chart options (series, labels, types, size, animations...)
-     * https://apexcharts.com/docs/options
-     */
     protected function getOptions(): array
     {
-        return [
-            'chart' => [
-                'type' => 'pie',
-                'height' => 300,
-            ],
-            'series' => [
-                Campista::where('status', StatusInscricao::Pago->value)->count(),
-                Campista::where('status', StatusInscricao::Pendente->value)->count(),
-                Campista::where('status', StatusInscricao::Cancelado->value)->count(),
-            ],
-            'plotOptions' => [
-                'radialBar' => [
-                    'hollow' => [
-                        'size' => '50%',
-                    ],
-                    'dataLabels' => [
-                        'show' => true,
-                        'name' => [
-                            'show' => true,
-                            'color' => '#9ca3af',
-                            'fontWeight' => 600,
-                        ],
-                        'value' => [
-                            'show' => true,
-                            'color' => '#9ca3af',
-                            'fontWeight' => 600,
-                            'fontSize' => '20px',
-                        ],
-                    ],
+        $counts = Campista::query()->select('status as category')
+            ->selectRaw('count(*) as total')->groupBy('status')->pluck('total', 'category');
 
-                ],
-            ],
-            'stroke' => [
-                'lineCap' => 'round',
-            ],
-            'labels' => ['Pagas', 'Pendentes', 'Canceladas'],
-            'colors' => ['#0A8126', '#DDB01B', '#F4366F'],
+        $points = [];
+        foreach ([
+            [StatusInscricao::Pago, '#32795e'],
+            [StatusInscricao::Pendente, '#da8748'],
+            [StatusInscricao::Espera, '#8093b8'],
+            [StatusInscricao::Cancelado, '#b96965'],
+        ] as [$status, $color]) {
+            $points[] = ['x' => $status->getLabel(), 'y' => (int) $counts->get($status->value, 0), 'fillColor' => $color];
+        }
+
+        return [
+            'chart' => ['type' => 'bar', 'height' => 310, 'fontFamily' => 'DM Sans, sans-serif', 'toolbar' => ['show' => false]],
+            'series' => [['name' => 'Famílias', 'data' => $points]],
+            'plotOptions' => ['bar' => ['borderRadius' => 5, 'columnWidth' => '48%', 'dataLabels' => ['position' => 'top']]],
+            'dataLabels' => ['enabled' => true, 'offsetY' => -18, 'style' => ['colors' => ['#173d32']]],
+            'grid' => ['borderColor' => '#e1e7e2', 'strokeDashArray' => 3, 'padding' => ['top' => 12]],
+            'yaxis' => ['min' => 0, 'decimalsInFloat' => 0],
+            'xaxis' => ['axisTicks' => ['show' => false]],
         ];
     }
 }

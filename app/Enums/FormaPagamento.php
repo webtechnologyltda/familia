@@ -6,7 +6,7 @@ use Filament\Support\Contracts\HasColor;
 use Filament\Support\Contracts\HasIcon;
 use Filament\Support\Contracts\HasLabel;
 
-enum FormaPagamento: int implements HasLabel, HasColor, HasIcon
+enum FormaPagamento: int implements HasColor, HasIcon, HasLabel
 {
     case Pix = 1;
     case Dinheiro = 2;
@@ -25,7 +25,7 @@ enum FormaPagamento: int implements HasLabel, HasColor, HasIcon
         };
     }
 
-    public function getColor(): string | array | null
+    public function getColor(): string|array|null
     {
         return match ($this) {
             self::Pix => 'teal',
@@ -39,10 +39,10 @@ enum FormaPagamento: int implements HasLabel, HasColor, HasIcon
     public function getIcon(): ?string
     {
         return match ($this) {
-            self::Pix => 'fab-pix',
-            self::Dinheiro => 'fas-money-bill-wave',
-            self::Cartao => 'fas-credit-card',
-            self::NaoPago => 'ri-discount-percent-fill'
+            self::Pix => 'heroicon-o-qr-code',
+            self::Dinheiro => 'heroicon-o-banknotes',
+            self::Cartao => 'heroicon-o-credit-card',
+            self::NaoPago => 'heroicon-o-document-text'
         };
     }
 }

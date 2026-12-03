@@ -2,8 +2,8 @@
 
 namespace App\Policies;
 
-use App\Models\User;
 use App\Models\Lancamento;
+use App\Models\User;
 use Illuminate\Auth\Access\HandlesAuthorization;
 
 class LancamentoPolicy
@@ -23,7 +23,7 @@ class LancamentoPolicy
      */
     public function view(User $user, Lancamento $lancamento): bool
     {
-        return $user->can('{{ View }}');
+        return $user->can('view_any_lancamento');
     }
 
     /**
@@ -63,7 +63,7 @@ class LancamentoPolicy
      */
     public function forceDelete(User $user, Lancamento $lancamento): bool
     {
-        return $user->can('{{ ForceDelete }}');
+        return false;
     }
 
     /**
@@ -71,7 +71,7 @@ class LancamentoPolicy
      */
     public function forceDeleteAny(User $user): bool
     {
-        return $user->can('{{ ForceDeleteAny }}');
+        return false;
     }
 
     /**
@@ -79,7 +79,7 @@ class LancamentoPolicy
      */
     public function restore(User $user, Lancamento $lancamento): bool
     {
-        return $user->can('{{ Restore }}');
+        return false;
     }
 
     /**
@@ -87,7 +87,7 @@ class LancamentoPolicy
      */
     public function restoreAny(User $user): bool
     {
-        return $user->can('{{ RestoreAny }}');
+        return false;
     }
 
     /**
@@ -95,7 +95,7 @@ class LancamentoPolicy
      */
     public function replicate(User $user, Lancamento $lancamento): bool
     {
-        return $user->can('{{ Replicate }}');
+        return false;
     }
 
     /**
@@ -103,6 +103,11 @@ class LancamentoPolicy
      */
     public function reorder(User $user): bool
     {
-        return $user->can('{{ Reorder }}');
+        return false;
+    }
+
+    public function export(User $user): bool
+    {
+        return $user->can('export_lancamento');
     }
 }

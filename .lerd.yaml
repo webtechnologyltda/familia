@@ -1,0 +1,13 @@
+domains:
+  - familias
+  - familia
+secured: true
+services:
+  - mailpit
+  - mysql
+  - redis
+workers:
+  - queue
+  - schedule
+  - vite
+app_url: https://familias.test

@@ -1,8 +1,28 @@
-<p align="center"><a href="https://trekking.carmosaodomingos.com.br" target="_blank"><img src="https://trekking.carmosaodomingos.com.br/img/logo_simple.png" width="400" alt="Trekking Logo"></a></p>
+# Acampamento de Famílias
 
-<p align="center">
-    <a href="https://forge.laravel.com/servers/782596/sites/2479102"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fforge.laravel.com%2Fsite-badges%2F51ae553f-a9a4-4e99-879a-df34fb35a1b7%3Fdate%3D1%26commit%3D1&style=plastic" alt="Laravel Forge Site Deployment Status"></a>
+Aplicação Laravel 13 e Filament 5 para PHP 8.6. O sobrenome identifica a inscrição. Os integrantes, seus tamanhos de camiseta e informações de saúde ficam no campo existente `form_data.familiares`. As vagas e o preço são calculados por integrante.
 
-## About Trekking
+O site local é [familias.test](https://familias.test), com a administração em [/admin](https://familias.test/admin). A instalação do Lerd usa MySQL, Redis e Mailpit. O worker de fila gera relatórios privados e notificações. O agendador concilia os repasses de cartão configurados como automáticos.
 
-Plataforma de inscrições e gerenciamento do  acampamento Trekking da Paróquia São Domingos de Gusmão e Nossa Senhora do Carmo.
+## Preparação
+
+Com o site vinculado ao Lerd, instale as dependências e rode as migrações. O Composer precisa de acesso ao repositório privado do Filament para instalar o Blueprint em desenvolvimento.
+
+```sh
+lerd composer install
+npm ci
+npm run build
+lerd artisan migrate --seed
+lerd artisan storage:link
+lerd artisan boost:update --no-discover
+```
+
+Para o primeiro acesso, crie o usuário local com `lerd artisan make:filament-user` e conceda o perfil com `lerd artisan familia:administrador email-do-organizador`. O seeder instala as permissões. Cada instalação define as próprias credenciais.
+
+## Inscrições
+
+Em **Configurações Gerais**, a organização define o limite total de participantes, os valores por pessoa, a liberação das inscrições e os links restritos. Quando faltam vagas para a família inteira, a inscrição entra na lista de espera. A equipe pode gerar um convite de 48 horas para a família confirmar. A confirmação verifica as vagas novamente e gera a cobrança em uma única transação.
+
+O vínculo entre inscrição e lançamento financeiro é gravado para as novas cobranças. Lançamentos históricos sem identificador de inscrição continuam disponíveis no financeiro. Nenhuma associação é inferida pelo sobrenome.
+
+`lerd pest` roda os testes com SQLite em memória.

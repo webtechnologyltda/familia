@@ -2,21 +2,27 @@
 
 namespace App\Filament\Resources\LancamentoResource\Pages;
 
-use App\Enums\TipoLacamento;
 use App\Filament\Resources\LancamentoResource;
-use Filament\Actions;
+use App\Models\Lancamento;
+use App\Support\Financeiro\LedgerItems;
 use Filament\Resources\Pages\CreateRecord;
+use Illuminate\Database\Eloquent\Model;
 
 class CreateLancamento extends CreateRecord
 {
+    use Concerns\HasLancamentoHelpAction;
+
+    protected function getHeaderActions(): array
+    {
+        return [$this->lancamentoHelpAction()];
+    }
+
     protected static string $resource = LancamentoResource::class;
 
-    public function mutateFormDataBeforeCreate(array $data): array
-    {
-        if (($data['tipo'] == TipoLacamento::Despesa->value && $data['valor'] > 0) || $data['tipo'] != TipoLacamento::Despesa->value && $data['valor'] < 0) {
-            $data['valor'] *= -1;
-        }
+    protected ?bool $hasDatabaseTransactions = true;
 
-        return parent::mutateFormDataBeforeCreate($data);
+    protected function handleRecordCreation(array $data): Model
+    {
+        return LedgerItems::save(new Lancamento, $data, auth()->id());
     }
 }

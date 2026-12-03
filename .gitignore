@@ -18,8 +18,6 @@ yarn-error.log
 /.fleet
 /.idea
 /.vscode
-composer.lock
-package-lock.json
 
 /public/css/awcodes/tiptap-editor/tiptap.css
 /public/css/eightynine/filament-reports/filament-reports-styles.css
@@ -34,3 +32,13 @@ package-lock.json
 /public/js/filament/forms/components/markdown-editor.js
 /public/css/filament/support/support.css
 /public/js/filament/support/support.js
+.env.before_lerd
+.env.before_lerd
+
+/.agents/skills/
+/.lerd.local.yaml
+
+# Assets publicados por artisan filament:upgrade
+/public/fonts/filament/
+/public/js/filament/
+/public/css/filament/

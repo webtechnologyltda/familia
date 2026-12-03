@@ -52,13 +52,9 @@ return [
 
     'channels' => [
 
-        'larabug' => [
-            'driver' => 'larabug',
-        ],
-
         'stack' => [
             'driver' => 'stack',
-            'channels' => ['single', 'larabug'],
+            'channels' => explode(',', (string) env('LOG_STACK', 'single')),
             'ignore_exceptions' => false,
         ],
 

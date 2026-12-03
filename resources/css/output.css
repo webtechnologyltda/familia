@@ -1007,7 +1007,7 @@ video {
 /*}*/
 
 .bg-sea {
-    background-image: url('../../public/img/15.jpg');
+    background-image: url('/img/fundo.jpg');
 }
 
 .bg-cover {
@@ -1316,17 +1316,7 @@ video {
     word-spacing: 8px;
 }
 
-@font-face {
-    font-family: barlow;
 
-    src: url(../fonts/Barlow-Regular.ttf);
-}
-
-@font-face {
-    font-family: poppins;
-
-    src: url(../fonts/Poppins-Bold.ttf);
-}
 
 .travol{
     -webkit-text-stroke:2px;

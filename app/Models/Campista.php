@@ -10,8 +10,10 @@ use OwenIt\Auditing\Contracts\Auditable;
 
 class Campista extends Model implements Auditable
 {
+    use Concerns\RedactsSensitiveAuditData, \OwenIt\Auditing\Auditable {
+        Concerns\RedactsSensitiveAuditData::transformAudit insteadof \OwenIt\Auditing\Auditable;
+    }
     use HasFactory;
-    use \OwenIt\Auditing\Auditable;
 
     protected $fillable = [
         'nome',

@@ -6,14 +6,13 @@ use Filament\Support\Contracts\HasColor;
 use Filament\Support\Contracts\HasIcon;
 use Filament\Support\Contracts\HasLabel;
 
-enum StatusInscricaoEquipeTrabalho : int implements HasColor, HasIcon, HasLabel
+enum StatusInscricaoEquipeTrabalho: int implements HasColor, HasIcon, HasLabel
 {
     case Pendente = 0;
 
     case Aprovado = 1;
 
     case Cancelado = 2;
-
 
     public function getColor(): string|array|null
     {
@@ -27,9 +26,9 @@ enum StatusInscricaoEquipeTrabalho : int implements HasColor, HasIcon, HasLabel
     public function getIcon(): ?string
     {
         return match ($this) {
-            self::Pendente => 'fas-clock',
-            self::Aprovado => 'fas-check',
-            self::Cancelado => 'fas-times',
+            self::Pendente => 'heroicon-o-document-text',
+            self::Aprovado => 'heroicon-o-document-text',
+            self::Cancelado => 'heroicon-o-document-text',
         };
     }
 
