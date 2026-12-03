@@ -5,6 +5,7 @@ namespace App\Filament\Resources\CampistaResource\Pages;
 use App\Filament\Forms\FamilyRegistrationForm;
 use App\Filament\Resources\CampistaResource;
 use App\Filament\Resources\CampistaResource\CampistaForm;
+use App\Support\Campistas\ParishCommunityLabels;
 use App\Support\FamilyRegistration;
 use Filament\Actions\ViewAction;
 use Filament\Resources\Pages\EditRecord;
@@ -43,6 +44,13 @@ class EditCampista extends EditRecord
                     ->schema(CampistaForm::getFormInformacaoInscricao()),
             ]),
         ]);
+    }
+
+    protected function mutateFormDataBeforeFill(array $data): array
+    {
+        $data['form_data'] = ParishCommunityLabels::familyParticipation($data['form_data'] ?? []);
+
+        return $data;
     }
 
     protected function handleRecordUpdate(Model $record, array $data): Model

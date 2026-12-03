@@ -113,7 +113,7 @@
                 <p class="sub">Inscrição #{{ $family->getKey() }} · {{ $family->tribo?->cor ?? 'Sem tribo' }} · {{ $family->status->getLabel() }}</p>
             </div>
             <table>
-                <thead><tr><th>Integrante</th><th>Idade</th><th>{{ $report === 'enfermagem' ? 'Cuidados informados' : 'Parentesco' }}</th></tr></thead>
+                <thead><tr><th>Integrante</th><th>Idade</th><th>{{ $report === 'enfermagem' ? 'Cuidados informados' : 'Vínculo familiar' }}</th></tr></thead>
                 <tbody>
                     @forelse ($members as $member)
                         <tr>
@@ -128,7 +128,7 @@
                                     @endif
                                     @if ($health['recommendation'] !== null)<p>Recomendação: {{ $health['recommendation'] }}</p>@endif
                                 @else
-                                    {{ $member['parentesco'] ?? '—' }}
+                                    {{ \App\Support\Campistas\FamilyMemberRole::label($member['parentesco'] ?? null) ?? '—' }}
                                 @endif
                             </td>
                         </tr>

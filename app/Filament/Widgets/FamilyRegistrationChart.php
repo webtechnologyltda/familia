@@ -17,7 +17,7 @@ class FamilyRegistrationChart extends ApexChartWidget
         'tribes' => 'Distribuição por tribo',
         'shirts' => 'Camisetas por tamanho',
         'ages' => 'Integrantes por faixa etária',
-        'retreats' => 'Participação anterior em retiros',
+        'retreats' => 'Participação anterior em retiros ou acampamentos',
         'communities' => 'Paróquias e comunidades',
     ];
 
@@ -125,7 +125,7 @@ class FamilyRegistrationChart extends ApexChartWidget
             'enabled' => true, 'foreColor' => '#ffffff', 'borderWidth' => 0, 'borderRadius' => 3,
         ]];
         $options['chart']['height'] = max(310, 55 + 34 * count($points));
-        $options['series'] = [['name' => $checkIns ? 'Famílias' : 'Integrantes', 'data' => $points]];
+        $options['series'] = [['name' => ($checkIns || $this->metric === 'communities') ? 'Famílias' : 'Integrantes', 'data' => $points]];
         $options['plotOptions'] = ['bar' => ['distributed' => true, 'horizontal' => true, 'borderRadius' => 4, 'barHeight' => '58%']];
         $options['xaxis'] = ['decimalsInFloat' => 0];
         $options['yaxis'] = ['labels' => ['maxWidth' => $this->metric === 'communities' ? 240 : 150]];

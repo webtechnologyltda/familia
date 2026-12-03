@@ -12,6 +12,7 @@ use App\Models\CategoriaLancamento;
 use App\Models\EquipeTrabalho;
 use App\Models\Lancamento;
 use App\Settings\GeneralSettings;
+use App\Support\Campistas\ParishCommunityLabels;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -45,7 +46,11 @@ class FamilyRegistration
             $previousStatus = $family->status;
             $previousCount = count($family->form_data['familiares'] ?? []);
             $previousGroup = $family->grupo_equipe_trabalho_id;
-            $data['form_data'] = array_replace($family->form_data ?? [], $data['form_data'] ?? []);
+            $previousForm = ParishCommunityLabels::familyParticipation($family->form_data ?? []);
+            if (array_key_exists('paroquia', $data['form_data'] ?? [])) {
+                unset($previousForm['comunidade'], $previousForm['outra_comunidade']);
+            }
+            $data['form_data'] = array_replace($previousForm, $data['form_data'] ?? []);
             $members = $data['form_data']['familiares'] ?? [];
             if (empty($members) || blank($data['nome'] ?? $family->nome)) {
                 throw ValidationException::withMessages(['data.nome' => 'Informe o sobrenome e pelo menos um integrante.']);

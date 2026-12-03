@@ -27,25 +27,7 @@
 <body class="camp-site">
 @php($registrationId = $workTeam ? 'registration-work-group' : 'registration')
 @include('components.camp-art')
-<a class="camp-skip" href="#conteudo">Ir para o conteúdo</a>
-<header class="camp-header">
-    <div class="camp-wrap">
-        <a class="camp-brand" href="{{ route('welcome') }}">
-            <img src="{{ asset('img/camp-brand.svg') }}" width="93" height="62" alt="">
-            {{ $siteName }}
-        </a>
-        @php($navigation = ['#acampamento' => 'O acampamento', '#mae-dos-campistas' => 'Mãe dos campistas', '#formulario' => 'Inscrição'])
-        <nav class="camp-navigation" aria-label="Navegação principal">
-            @foreach ($navigation as $href => $label)<a href="{{ $href }}">{{ $label }}</a>@endforeach
-        </nav>
-        <details class="camp-mobile-menu">
-            <summary aria-label="Menu principal"><x-heroicon-o-bars-3 aria-hidden="true" /></summary>
-            <nav aria-label="Navegação no celular">
-                @foreach ($navigation as $href => $label)<a href="{{ $href }}">{{ $label }}</a>@endforeach
-            </nav>
-        </details>
-    </div>
-</header>
+@include('components.camp-header', ['navigationBase' => ''])
 <main id="conteudo">
     <section class="camp-hero" id="acampamento">
         <div class="camp-hero-photos">
@@ -100,15 +82,7 @@
     <section id="{{ $registrationId }}" class="camp-registration">
         <div class="camp-register-head" id="formulario" tabindex="-1"><div class="camp-wrap">
             <div><p class="camp-kicker">{{ $edition }} Acampamento de Famílias</p><h2>Inscrição {{ $workTeam ? 'da equipe' : 'da família' }}</h2></div>
-            <svg viewBox="0 0 410 118" aria-hidden="true" fill="none">
-                <use href="#camp-sun" transform="translate(309,0) scale(.85)"/>
-                <use href="#camp-pine" transform="translate(109,26) scale(1.25)"/><use href="#camp-pine" transform="translate(145,48) scale(.72)"/>
-                <use href="#camp-tent" transform="translate(226,30) scale(1.25)"/>
-                <path d="M1 89Q62 69 110 77T225 81M330 81q38-10 80 0" stroke="currentColor" stroke-width="1.8"/>
-                <defs><path id="registration-route" d="M36 118C99 75 160 133 215 102Q238 89 258 82"/>
-                    <mask id="registration-reveal"><use class="camp-mask" href="#registration-route"/></mask></defs>
-                <use href="#registration-route" class="trail-dots" mask="url(#registration-reveal)"/>
-            </svg>
+            @include('components.camp-landscape')
         </div></div>
         <div class="camp-wrap camp-register-grid">
             <div class="camp-form">
@@ -122,14 +96,7 @@
         </div>
     </section>
 </main>
-<footer class="camp-footer"><div class="camp-wrap">
-    <div><strong>Paróquia São Domingos de Gusmão e Nossa Senhora do Carmo</strong>
-        <address>Endereço da paróquia · <a href="https://www.google.com/maps/search/?api=1&amp;query=Par%C3%B3quia+S%C3%A3o+Domingos+de+Gusm%C3%A3o+Navegantes">R. José Francisco Laurindo, 944 · São Domingos · Navegantes, SC · 88370-603</a></address>
-        <a href="tel:+554733428987">(47) 3342-8987</a> · <a href="mailto:paroquiasaodomingos.carmo@gmail.com">paroquiasaodomingos.carmo@gmail.com</a>
-    </div>
-    <a href="{{ route('politica-privacidade') }}">Política de privacidade</a>
-    <span class="camp-credit">Desenvolvido por <a href="https://webtechnology.com.br">Web Technology</a></span>
-</div></footer>
+@include('components.camp-footer')
 @livewire('notifications')
 @filamentScripts(['filament/support', 'filament/actions', 'filament/forms', 'filament/notifications', 'filament/schemas'])
 @livewireScripts

@@ -1,6 +1,6 @@
 @php
     use App\Support\Campistas\ParishCommunityLabels;
-    $data = $family->form_data ?? [];
+    $data = ParishCommunityLabels::familyParticipation($family->form_data ?? []);
     $members = collect($data['familiares'] ?? [])->filter(fn ($member) => is_array($member));
     $phones = array_unique(array_filter([
         $data['telefone_contato'] ?? $data['telefone_campista'] ?? null,
@@ -43,7 +43,6 @@
                     $age = \App\Support\Campistas\MemberAge::years($member);
                     $kin = $member['parentesco'] ?? null;
                     $shirt = $member['tamanho_camiseta'] ?? null;
-                    $parish = $member['paroquia'] ?? null;
                     $care = [
                         ['Medicamentos', 'toma_remedio', 'remedio'],
                         ...((bool) ($member['toma_remedio'] ?? false) && auth()->user()->can('report_health')
@@ -56,13 +55,15 @@
                     <div class="family-member-identity">
                         <span aria-hidden="true">{{ str($name)->substr(0, 1)->upper() }}</span>
                         <div><h4>{{ $name }}</h4>
-                            <p>{{ collect([['Mae' => 'Mãe', 'Avos' => 'Avós'][$kin] ?? $kin, filled($age) ? $age.' '.($age === 1 ? 'ano' : 'anos').(blank($member['data_nascimento'] ?? null) ? ' na inscrição' : '') : null])->filter()->implode(' · ') }}</p>
+                            <p>{{ collect([\App\Support\Campistas\FamilyMemberRole::label($kin), filled($age) ? $age.' '.($age === 1 ? 'ano' : 'anos').(blank($member['data_nascimento'] ?? null) ? ' na inscrição' : '') : null])->filter()->implode(' · ') }}</p>
                         </div>
                     </div>
                     <dl class="family-member-facts">
                         <div><dt>Camiseta</dt><dd>{{ $shirt === 'O' ? ($member['tamanho_camiseta_outro'] ?? 'Outro') : ($shirt ?? 'Não informada') }}</dd></div>
-                        <div><dt>Já participou de retiro?</dt><dd>{{ $answer($member['ja_participou_retiro'] ?? null) }}</dd></div>
-                        <div><dt>Paróquia e comunidade</dt><dd>{{ collect([is_numeric($parish) ? ParishCommunityLabels::parishLabel($parish) : $parish, ParishCommunityLabels::communityLabel($parish, $member['comunidade'] ?? null), $member['outra_comunidade'] ?? null])->filter()->implode(' · ') ?: 'Não informada' }}</dd></div>
+                        <div><dt>Já participou de algum retiro ou acampamento?</dt><dd>{{ $answer($member['ja_participou_retiro'] ?? null) }}</dd></div>
+                        @if (($member['ja_participou_retiro'] ?? false) && filled($member['retiros_acampamentos'] ?? null))
+                            <div><dt>Retiros e acampamentos anteriores</dt><dd>{{ $member['retiros_acampamentos'] }}</dd></div>
+                        @endif
                     </dl>
                     <dl class="family-member-care">
                         @foreach ($care as [$label, $flag, $detail])
@@ -75,6 +76,12 @@
             @endforelse
         </section>
         <aside class="family-sheet-aside">
+            <section><h3>Participação da família</h3><dl>
+                <dt>Paróquia e comunidade</dt><dd>{{ ParishCommunityLabels::familyLabel($data) }}</dd>
+                @if (blank($data['paroquia'] ?? null) && ! empty($data['participacoes_anteriores']))
+                    <dt>Informações anteriores dos integrantes</dt><dd>{{ implode('; ', $data['participacoes_anteriores']) }}</dd>
+                @endif
+            </dl></section>
             <section><h3>Contato e endereço</h3><dl>
                 <dt>Telefones</dt><dd>{{ implode(' · ', $phones) ?: 'Não informados' }}</dd>
                 <dt>Endereço</dt><dd>{{ $address ?: 'Não informado' }}</dd>

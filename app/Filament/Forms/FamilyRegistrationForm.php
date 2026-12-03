@@ -2,6 +2,7 @@
 
 namespace App\Filament\Forms;
 
+use App\Support\Campistas\FamilyMemberRole;
 use App\Support\Campistas\ParishCommunityLabels;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Checkbox;
@@ -12,6 +13,7 @@ use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\View;
 use Filament\Schemas\Components\Wizard;
@@ -40,7 +42,7 @@ class FamilyRegistrationForm
                     self::stepHeading('Dados da família'),
                     ...self::familyFields(public: true),
                 ]),
-                Step::make('Integrantes')->schema([self::stepHeading('Integrantes da família'), self::members()]),
+                Step::make('Integrantes')->schema([self::stepHeading('Integrantes da família'), self::members(public: true)]),
                 Step::make('Endereço e termos')->columns(2)->schema([
                     self::stepHeading('Endereço e termos'),
                     ...self::addressFields(),
@@ -71,6 +73,19 @@ class FamilyRegistrationForm
             BrazilianPhoneInput::make('form_data.telefone_contato1')->label('Segundo telefone'),
         ];
 
+        $participation = [
+            Select::make('form_data.paroquia')->label('Paróquia da família')->options(ParishCommunityLabels::parishOptions())->live()
+                ->afterStateUpdated(function (Set $set): void {
+                    $set('form_data.comunidade', null);
+                    $set('form_data.outra_comunidade', null);
+                }),
+            Select::make('form_data.comunidade')->label('Comunidade da família')
+                ->options(fn (Get $get) => ParishCommunityLabels::communityOptions($get('form_data.paroquia')))
+                ->visible(fn (Get $get) => ParishCommunityLabels::communityOptions($get('form_data.paroquia')) !== []),
+            TextInput::make('form_data.outra_comunidade')->label('Nome da paróquia ou comunidade')->maxLength(255)
+                ->visible(fn (Get $get) => (string) $get('form_data.paroquia') === '2'),
+        ];
+
         if ($public) {
             $photo->rule('extensions:jpg,jpeg,png,webp')
                 ->helperText('Use JPG, JPEG, PNG ou WebP de até 4 MB.')
@@ -79,13 +94,13 @@ class FamilyRegistrationForm
                     'extensions' => 'Envie uma foto em JPG, JPEG, PNG ou WebP.',
                 ]);
 
-            return [$name->columnSpanFull(), ...$phones, $photo->columnSpanFull()->placeholder('Selecionar foto')];
+            return [$name->columnSpanFull(), ...$phones, ...$participation, $photo->columnSpanFull()->placeholder('Selecionar foto')];
         }
 
-        return [$name, $photo, ...$phones];
+        return [$name, $photo, ...$phones, ...$participation];
     }
 
-    public static function members(): Repeater
+    public static function members(bool $public = false): Repeater
     {
         $sizes = ['2', '4', '6', '8', '10', '12', '14', 'PP', 'P', 'M', 'G', 'GG', 'EG', 'X1'];
 
@@ -97,23 +112,37 @@ class FamilyRegistrationForm
                     ->format('Y-m-d')->maxDate(fn () => today())
                     ->minDate(fn () => today()->subYearsNoOverflow(121)->addDay())
                     ->required(),
-                Select::make('parentesco')->options(['Pai' => 'Pai', 'Mãe' => 'Mãe', 'Mae' => 'Mãe', 'Filhos' => 'Filhos', 'Avos' => 'Avós', 'Outro' => 'Outro'])->required(),
+                Select::make('parentesco')->label('Vínculo com o responsável pela inscrição')
+                    ->options($public ? [FamilyMemberRole::REGISTRANT => 'Eu (responsável pela inscrição)'] + FamilyMemberRole::LABELS : FamilyMemberRole::LABELS)
+                    ->helperText($public ? 'Se este cadastro é o seu, escolha “Eu”. Para os demais, indique o vínculo com você.' : 'Indique quem fez a inscrição e o vínculo dos demais integrantes com essa pessoa.')
+                    ->formatStateUsing(fn (?string $state) => $state === 'Mae' ? 'Mãe' : $state)
+                    ->live()
+                    ->disableOptionWhen(fn (string $value, ?string $state, Get $get): bool => $value === FamilyMemberRole::REGISTRANT
+                        && $state !== FamilyMemberRole::REGISTRANT
+                        && collect($get('../../familiares'))->contains('parentesco', FamilyMemberRole::REGISTRANT))
+                    ->distinct(fn (?string $state): bool => $state === FamilyMemberRole::REGISTRANT)
+                    ->validationMessages(['distinct' => 'Apenas um integrante pode ser o responsável pela inscrição.'])
+                    ->required(),
                 Select::make('tamanho_camiseta')->label('Camiseta')->options(array_combine($sizes, $sizes) + ['O' => 'Outro'])->required()->live(),
                 TextInput::make('tamanho_camiseta_outro')->label('Outro tamanho')->visible(fn (Get $get) => $get('tamanho_camiseta') === 'O')->required(),
-                Radio::make('toma_remedio')->label('Precisa tomar algum medicamento durante o acampamento?')->boolean()->required()->live(),
-                Textarea::make('remedio')->label('Quais medicamentos e em quais horários?')->visible(fn (Get $get) => (bool) $get('toma_remedio'))->required(),
-                Radio::make('medicamento_controlado')->label('Algum desses medicamentos é de uso controlado?')
-                    ->boolean()->visible(fn (Get $get) => (bool) $get('toma_remedio'))->required()->live(),
-                Textarea::make('medicamento_controlado_observacao')->label('Qual é o medicamento controlado e o que a equipe deve observar?')
-                    ->visible(fn (Get $get) => (bool) $get('toma_remedio') && (bool) $get('medicamento_controlado'))->required(),
-                Radio::make('tem_recomendacao')->label('Há recomendação médica ou algum cuidado especial que a equipe precisa observar?')->boolean()->required()->live(),
-                Textarea::make('recomendacao')->label('Descreva a recomendação ou o cuidado especial')->visible(fn (Get $get) => (bool) $get('tem_recomendacao'))->required(),
-                Select::make('paroquia')->label('Paróquia')->options(ParishCommunityLabels::parishOptions())->live()
-                    ->afterStateUpdated(fn (Set $set) => $set('comunidade', null)),
-                Select::make('comunidade')->label('Comunidade')->options(fn (Get $get) => ParishCommunityLabels::communityOptions($get('paroquia')))
-                    ->visible(fn (Get $get) => ParishCommunityLabels::communityOptions($get('paroquia')) !== []),
-                TextInput::make('outra_comunidade')->label('Outra paróquia ou comunidade')->maxLength(255)->visible(fn (Get $get) => (string) $get('paroquia') === '2'),
-                Radio::make('ja_participou_retiro')->label('Já participou de um retiro?')->boolean()->required(),
+                Grid::make(2)->columnSpanFull()->schema([
+                    Radio::make('toma_remedio')->label('Precisa tomar algum medicamento durante o acampamento?')->boolean()->required()->live(),
+                    Textarea::make('remedio')->label('Quais medicamentos e em quais horários?')->visible(fn (Get $get) => (bool) $get('toma_remedio'))->required(),
+                ]),
+                Grid::make(2)->columnSpanFull()->visible(fn (Get $get) => (bool) $get('toma_remedio'))->schema([
+                    Radio::make('medicamento_controlado')->label('Algum desses medicamentos é de uso controlado?')->boolean()->required()->live(),
+                    Textarea::make('medicamento_controlado_observacao')->label('Qual é o medicamento controlado e o que a equipe deve observar?')
+                        ->visible(fn (Get $get) => (bool) $get('medicamento_controlado'))->required(),
+                ]),
+                Grid::make(2)->columnSpanFull()->schema([
+                    Radio::make('tem_recomendacao')->label('Há recomendação médica ou algum cuidado especial que a equipe precisa observar?')->boolean()->required()->live(),
+                    Textarea::make('recomendacao')->label('Descreva a recomendação ou o cuidado especial')->visible(fn (Get $get) => (bool) $get('tem_recomendacao'))->required(),
+                ]),
+                Grid::make(2)->columnSpanFull()->schema([
+                    Radio::make('ja_participou_retiro')->label('Já participou de algum retiro ou acampamento?')->boolean()->required()->live(),
+                    Textarea::make('retiros_acampamentos')->label('De quais retiros ou acampamentos participou?')
+                        ->visible(fn (Get $get) => (bool) $get('ja_participou_retiro')),
+                ]),
             ]);
     }
 

@@ -229,3 +229,69 @@
     .camp-hero-copy { padding-block: 2rem; }
     .camp-hero .hero-sun { top: .6rem; right: auto; left: 5%; width: 2.5rem; }
 }
+
+.camp-legal-links { display: grid; gap: .35rem; }
+.camp-public-page { min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; }
+.camp-public-page main { flex: 1; }
+.camp-page-banner h1 { font-size: clamp(2.1rem, 4.5vw, 3.6rem); text-wrap: balance; }
+.camp-document, .camp-error-message { max-width: 69ch; margin-inline: auto; padding-block: clamp(2rem, 4vw, 4rem); }
+.camp-document { line-height: 1.75; overflow-wrap: anywhere; }
+.camp-document p, .camp-error-message p { margin: 0 0 1em; }
+.camp-document h2 { margin: 1.6em 0 .5em; font-size: clamp(1.35rem, 2.2vw, 1.75rem); line-height: 1.15; }
+.camp-document a { color: inherit; text-decoration: underline; text-underline-offset: .18em; }
+.camp-error-message { margin-inline: 0; }
+
+.camp-not-found .camp-header { border-bottom: 1px solid var(--rule); }
+.camp-not-found main { display: grid; align-items: center; }
+.camp-not-found-grid {
+    display: grid; grid-template-columns: .83fr 1fr; align-items: center;
+    gap: clamp(2rem, 4vw, 5rem); padding-block: clamp(2.25rem, 3.2vw, 4rem);
+}
+.camp-not-found-copy { padding-inline-start: min(1.6vw, 2rem); }
+.camp-not-found .camp-kicker { display: flex; align-items: center; gap: 1em; color: #994716; }
+.camp-not-found .camp-kicker::before { content: ''; width: 2.8em; height: 3px; background: currentColor; border-radius: 1rem; }
+.camp-not-found h1 { max-width: 11ch; font-size: clamp(3rem, 4.6vw, 5.5rem); line-height: 1.05; }
+.camp-not-found-description { max-width: 38ch; margin: 1.2em 0 1.7em; color: #496358; font-size: clamp(1.05rem, 1.3vw, 1.5rem); line-height: 1.55; }
+.camp-not-found-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem clamp(1rem, 2vw, 2.4rem); }
+.camp-not-found-actions a { display: inline-flex; align-items: center; gap: .4em; min-height: 44px; font-weight: 700; color: var(--pine); text-decoration: none; }
+.camp-not-found-actions a:last-child:hover { text-decoration: underline; }
+.camp-not-found-map { display: block; width: 100%; height: auto; border-radius: clamp(1rem, 1.8vw, 2rem); }
+@media (min-width: 900px) {
+    :is(.camp-not-found, .camp-unavailable) .camp-wrap { width: min(88.5%, 106rem); }
+    :is(.camp-not-found, .camp-unavailable) .camp-header .camp-wrap { min-height: clamp(4.25rem, 5vw, 6rem); }
+    :is(.camp-not-found, .camp-unavailable) .camp-credit a { display: block; }
+    :is(.camp-not-found, .camp-unavailable) .camp-footer { padding-block: clamp(2rem, 2.6vw, 3.1rem); }
+}
+@media (max-width: 699px) {
+    .camp-not-found-grid { grid-template-columns: 1fr; gap: 1.75rem; }
+    .camp-not-found-copy { padding: 0; }
+}
+
+.camp-unavailable main {
+    display: grid; align-items: center; isolation: isolate; position: relative;
+    background: #102d22; color: var(--paper);
+}
+.camp-unavailable main::before {
+    content: ''; position: absolute; z-index: -1; inset: 0 0 0 41%;
+    background: linear-gradient(90deg, #102d22, transparent 34%),
+        url('/img/errors/barraca-ao-entardecer.webp') center / cover no-repeat;
+}
+.camp-unavailable-copy { padding: clamp(3rem, 6vw, 7rem) 0 clamp(3rem, 6vw, 7rem) min(1.6vw, 2rem); }
+.camp-unavailable-code {
+    margin: 0 0 .1em; color: var(--orange);
+    font: 800 clamp(6rem, 10.5vw, 12.6rem)/1 var(--display); letter-spacing: -.06em;
+}
+.camp-unavailable h1 { max-width: 21ch; font-size: clamp(2.15rem, 3.2vw, 3.85rem); line-height: 1.08; }
+.camp-unavailable-description { margin: 1.15em 0 1.65em; font-size: clamp(1.05rem, 1.3vw, 1.5rem); }
+.camp-unavailable .camp-button { padding: .85em 1.25em; font-size: clamp(1rem, 1.05vw, 1.25rem); }
+.camp-unavailable .camp-footer { background: var(--paper); color: var(--pine); }
+.camp-unavailable .camp-credit a { color: #914519; }
+@media (max-width: 699px) {
+    .camp-unavailable main { display: flex; flex-direction: column; justify-content: center; }
+    .camp-unavailable main::before {
+        position: static; width: 100%; aspect-ratio: 2.15;
+        background-image: linear-gradient(0deg, #102d22, transparent 32%), url('/img/errors/barraca-ao-entardecer.webp');
+        background-position: center 66%;
+    }
+    .camp-unavailable-copy { padding: 0 0 2.25rem; }
+}
