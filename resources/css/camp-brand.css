@@ -18,3 +18,23 @@
     --body-font: "DM Sans", system-ui, sans-serif;
     --display: "Bricolage Grotesque", system-ui, sans-serif;
 }
+
+.camp-cep-input .fi-input-wrp-suffix.fi-inline {
+    align-items: stretch;
+    padding-inline: 0;
+}
+.camp-cep-input .fi-input-wrp-actions {
+    align-items: stretch;
+}
+.camp-cep-input .fi-input-wrp-actions button.fi-icon-btn {
+    width: 44px;
+    height: auto;
+    min-height: 44px;
+    margin: 0;
+    color: var(--pine);
+    background: transparent;
+}
+.camp-cep-input .fi-input-wrp-actions button.fi-icon-btn:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -3px;
+}

@@ -82,7 +82,8 @@ it('submits two relatives from the public form and charges once per family', fun
         $path.'.medicamento_controlado_observacao', $path.'.recomendacao',
     ])->set('data.'.$path.'.medicamento_controlado_observacao', 'Orientação A')
         ->set('data.'.$path.'.recomendacao', 'Cuidado B')
-        ->call('submitForm')->assertHasNoFormErrors()->assertSet('comprado', true);
+        ->call('submitForm')->assertHasNoFormErrors()->assertSet('comprado', true)
+        ->assertRedirect(route('inscricao.confirmacao', ['tipo' => 'familia']));
     $form->call('submitForm');
     $registration = Campista::sole()->form_data;
     expect((string) $registration['paroquia'])->toBe('0')->and((string) $registration['comunidade'])->toBe('0');

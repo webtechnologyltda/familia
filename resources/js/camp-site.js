@@ -1,3 +1,4 @@
+import './camp-pix';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
@@ -100,35 +101,6 @@ window.addEventListener('form-validation-error', () => {
         field?.querySelector('input:not([type="hidden"]), select, textarea, button')?.focus();
     });
 });
-
-const code = document.querySelector('#pix-code');
-if (code) {
-    const feedback = document.querySelector('[data-copy-feedback]');
-    const selectCode = () => {
-        code.hidden = false;
-        code.focus();
-        code.select();
-        feedback.textContent = 'Código selecionado. Use a opção Copiar do seu dispositivo.';
-    };
-    document.querySelector('[data-show-qr]').addEventListener('click', async () => {
-        try {
-            const { default: QRCode } = await import('qrcode');
-            await QRCode.toCanvas(document.querySelector('.camp-qr'), code.value, { width: 260, margin: 4 });
-        } catch {
-            selectCode();
-        }
-    }, { once: true });
-    const copy = document.querySelector('[data-copy-pix]');
-    copy.addEventListener('click', async () => {
-        try {
-            await navigator.clipboard.writeText(code.value);
-            copy.textContent = 'Código copiado ✓';
-            feedback.textContent = 'Código Pix copiado.';
-        } catch {
-            selectCode();
-        }
-    });
-}
 
 document.querySelector('.camp-form').addEventListener('click', (event) => {
     if (event.target.closest('a[href="#pagamento"]')) {

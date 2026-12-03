@@ -5,15 +5,18 @@ namespace App\Models;
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Enums\RoleEnum;
 use Filament\Models\Contracts\FilamentUser;
+use Filament\Models\Contracts\HasAvatar;
 use Filament\Panel;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Storage;
+use Jeffgreco13\FilamentBreezy\Traits\TwoFactorAuthenticatable;
 use Spatie\Permission\Traits\HasRoles;
 
 use OwenIt\Auditing\Contracts\Auditable;
 
-class User extends Authenticatable implements FilamentUser, Auditable
+class User extends Authenticatable implements FilamentUser, HasAvatar, Auditable
 {
     use Concerns\RedactsSensitiveAuditData, \OwenIt\Auditing\Auditable {
         Concerns\RedactsSensitiveAuditData::transformAudit insteadof \OwenIt\Auditing\Auditable;
@@ -22,6 +25,7 @@ class User extends Authenticatable implements FilamentUser, Auditable
     use HasFactory;
     use HasRoles;
     use Notifiable;
+    use TwoFactorAuthenticatable;
 
     /**
      * The attributes that are mass assignable.
@@ -30,6 +34,7 @@ class User extends Authenticatable implements FilamentUser, Auditable
      */
     protected $fillable = [
         'name',
+        'avatar_url',
         'email',
         'password',
     ];
@@ -55,6 +60,21 @@ class User extends Authenticatable implements FilamentUser, Auditable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
         ];
+    }
+
+    public function getFilamentAvatarUrl(): ?string
+    {
+        return filled($this->avatar_url) ? '/storage/'.$this->avatar_url : null;
+    }
+
+    protected static function booted(): void
+    {
+        static::updated(function (self $user): void {
+            $previous = $user->getOriginal('avatar_url');
+            if ($user->wasChanged('avatar_url') && filled($previous) && dirname($previous) === 'avatars/'.$user->getKey()) {
+                $user->getConnection()->afterCommit(fn () => Storage::disk('public')->delete($previous));
+            }
+        });
     }
 
     public function canAccessPanel(Panel $panel): bool

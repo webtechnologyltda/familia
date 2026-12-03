@@ -1,5 +1,8 @@
 @import "./camp-brand.css";
 @config "./panel.tailwind.config.js";
+@tailwind utilities;
+
+.fi-ta-image img.rounded-xl { border-radius: 12px; }
 
 .fi-panel-admin .fi-sidebar-header { background-color: var(--pine); }
 .fi-topbar { border-bottom: 1px solid var(--rule); }
@@ -660,4 +663,58 @@
 .fi-wi-stats-overview .fi-section-not-contained,
 .fi-wi-stats-overview .fi-section-content-ctn {
     grid-template-columns: minmax(0, 1fr);
+}
+
+.family-profile-settings {
+    display: grid;
+    gap: 1.5rem;
+    min-width: 0;
+}
+.family-profile-settings > .fi-section.fi-aside {
+    padding: clamp(1rem, 2vw, 1.75rem);
+    grid-template-columns: minmax(0, 1fr);
+}
+.family-profile-settings .fi-aside > .fi-section-content-ctn {
+    min-width: 0;
+    grid-column: auto;
+    background: transparent;
+    box-shadow: none;
+}
+.family-profile-settings .fi-aside > .fi-section-content-ctn > .fi-section-content {
+    padding: 0;
+}
+.family-profile-settings .fi-section-content > form {
+    display: grid;
+    gap: 1.25rem;
+}
+.family-profile-settings h3 > svg { flex: none; width: 1.5rem; height: 1.5rem; }
+.family-profile-settings .fi-section-content { overflow-wrap: anywhere; }
+.family-profile-settings .fi-section-content > .flex { flex-wrap: wrap; gap: .75rem; }
+@media (min-width: 64rem) {
+    .family-profile-settings > .fi-section.fi-aside {
+        grid-template-columns: minmax(14rem, 1fr) minmax(0, 2fr);
+        column-gap: clamp(1.5rem, 3vw, 3rem);
+    }
+}
+
+.profile-sessions { container-type: inline-size; display: grid; gap: 1rem; }
+.profile-sessions-intro { color: #52675e; line-height: 1.5; }
+.profile-sessions-list {
+    list-style: none; margin: 0; padding: 0;
+    border: 1px solid var(--rule); border-radius: .85rem;
+}
+.profile-sessions-list li { display: grid; align-items: center; gap: .9rem; padding: 1rem; }
+.profile-sessions-list li + li { border-top: 1px solid var(--rule); }
+.profile-session-device { display: flex; align-items: center; gap: .75rem; }
+.profile-session-icon {
+    display: grid; place-items: center; flex: none; width: 2.5rem; height: 2.5rem;
+    color: var(--pine); background: #edf2ed; border-radius: .65rem;
+}
+.profile-session-icon svg { width: 1.25rem; height: 1.25rem; }
+.profile-session-device > div { display: grid; justify-items: start; gap: .15rem; }
+.profile-session-device > div > span:not(.fi-badge), .profile-session-details dt { font-size: .8rem; color: #52675e; }
+.profile-session-details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; margin: 0; }
+.profile-session-details dd { margin: .15rem 0 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+@container (min-width: 34rem) {
+    .profile-sessions-list li { grid-template-columns: minmax(0, 1.2fr) minmax(0, 2fr); }
 }

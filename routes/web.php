@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\ReportExportFileController;
 use App\Http\Controllers\FamilyInvitationController;
 use App\Settings\GeneralSettings;
 use App\Support\RegistrationAccessGuard;
+use App\Support\RegistrationConfirmation;
 use App\Support\Reports\FamilyReportType;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -16,7 +17,9 @@ $campistaRegistrationPage = function (Request $request, RegistrationAccessGuard 
         return $accessGuard->forbiddenResponse();
     }
 
-    return view('welcome', compact('settings'));
+    $waiting = RegistrationConfirmation::waiting('familia');
+
+    return response()->view('welcome', compact('settings', 'waiting'))->header('Cache-Control', 'private, no-store');
 };
 
 $workTeamRegistrationPage = function (Request $request, RegistrationAccessGuard $accessGuard) {
@@ -28,7 +31,9 @@ $workTeamRegistrationPage = function (Request $request, RegistrationAccessGuard 
         return $accessGuard->forbiddenResponse();
     }
 
-    return view('incricao-equipe-trabalho-page', compact('settings'));
+    $waiting = RegistrationConfirmation::waiting('equipe');
+
+    return response()->view('incricao-equipe-trabalho-page', compact('settings', 'waiting'))->header('Cache-Control', 'private, no-store');
 };
 
 Route::get('/inscricao-familia/acesso/{codigo}', function (Request $request, string $codigo, RegistrationAccessGuard $accessGuard) {
@@ -52,6 +57,26 @@ Route::get('/inscricao-equipe-trabalho/acesso/{codigo}', function (Request $requ
 Route::get('/', fn (Request $request, RegistrationAccessGuard $accessGuard) => $accessGuard->rootRedirectRouteName() === 'campista' ? $campistaRegistrationPage($request, $accessGuard) : redirect()->route('inscricao-equipe-trabalho'))->name('welcome');
 
 Route::get('/inscricao-familia', $campistaRegistrationPage)->name('campista');
+
+Route::get('/inscricao/{tipo}/confirmacao', function (string $tipo, GeneralSettings $settings) {
+    $workTeam = $tipo === 'equipe';
+    $waiting = RegistrationConfirmation::waiting($tipo);
+    if ($waiting === null) {
+        return redirect()->route($workTeam ? 'inscricao-equipe-trabalho' : 'campista');
+    }
+
+    return response()->view('inscricao-confirmacao', [
+        'workTeam' => $workTeam,
+        'waiting' => $waiting,
+        'settings' => $settings,
+    ])->header('Cache-Control', 'private, no-store');
+})->whereIn('tipo', ['familia', 'equipe'])->name('inscricao.confirmacao');
+
+Route::post('/inscricao/{tipo}/nova', function (string $tipo) {
+    RegistrationConfirmation::forget($tipo);
+
+    return redirect()->to(route($tipo === 'equipe' ? 'inscricao-equipe-trabalho' : 'campista').'#formulario');
+})->whereIn('tipo', ['familia', 'equipe'])->name('inscricao.nova');
 
 Route::get('/politica-privacidade', function () {
     return view('politica-privacidade');
