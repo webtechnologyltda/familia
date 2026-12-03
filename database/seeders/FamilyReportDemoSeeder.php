@@ -131,12 +131,12 @@ class FamilyReportDemoSeeder extends Seeder
                 'nome' => $firstName.' '.$surname, 'data_nascimento' => today()->subYearsNoOverflow($age)->subDays($faker->numberBetween(0, 364))->toDateString(), 'parentesco' => $role,
                 'tamanho_camiseta' => $age <= 14 ? (string) (2 * ceil($age / 2)) : $faker->randomElement(['P', 'M', 'G', 'GG']),
                 'toma_remedio' => false, 'tem_recomendacao' => $note !== null, 'recomendacao' => $note,
-                'paroquia' => $parish, 'comunidade' => $community, 'outra_comunidade' => $parish === 2 ? 'Comunidade do Centro' : null,
                 'ja_participou_retiro' => $age >= 13 && $faker->boolean(),
             ];
         }
 
         return [
+            'paroquia' => $parish, 'comunidade' => $community, 'outra_comunidade' => $parish === 2 ? 'Comunidade do Centro' : null,
             'familiares' => $members, 'telefone_contato' => $faker->numerify('(47) 9####-####'),
             'rua' => 'Rua '.$faker->randomElement(['das Acácias', 'dos Ipês', 'São José', 'das Palmeiras', 'das Flores', 'do Bosque', 'Santo Antônio']),
             'numero' => $faker->numberBetween(12, 980), 'bairro' => $city === 'Navegantes' ? $faker->randomElement(['Gravatá', 'Centro', 'São Domingos', 'Machados']) : 'Centro',

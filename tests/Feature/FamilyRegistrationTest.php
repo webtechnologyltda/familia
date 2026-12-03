@@ -53,14 +53,15 @@ it('submits two relatives from the public form and charges once per family', fun
     Http::fake(['brasilapi.com.br/*' => Http::response([
         'cep' => '88000000', 'street' => 'Rua Central', 'neighborhood' => 'Centro', 'city' => 'Navegantes', 'state' => 'SC',
     ])]);
-    $member = ['nome' => 'Ana Silva', 'data_nascimento' => '1991-06-12', 'parentesco' => 'Mãe', 'tamanho_camiseta' => 'M', 'toma_remedio' => '0', 'tem_recomendacao' => '0', 'ja_participou_retiro' => '1'];
+    $member = ['nome' => 'Ana Silva', 'data_nascimento' => '1991-06-12', 'parentesco' => 'Responsável pela inscrição', 'tamanho_camiseta' => 'M', 'toma_remedio' => '0', 'tem_recomendacao' => '0', 'ja_participou_retiro' => '1', 'retiros_acampamentos' => 'Retiro de jovens e acampamento de famílias'];
     $form = Livewire\Livewire::test(CampistaForm::class)
         ->fillForm([
             'nome' => 'Silva',
             'avatar_url' => [UploadedFile::fake()->image('familia.jpg')],
             'form_data' => [
+                'paroquia' => '0', 'comunidade' => '0',
                 'familiares' => [$member, array_replace($member, [
-                    'nome' => 'João Silva', 'data_nascimento' => '2016-05-04', 'parentesco' => 'Filhos',
+                    'ja_participou_retiro' => '0', 'nome' => 'João Silva', 'data_nascimento' => '2016-05-04', 'parentesco' => 'Filhos',
                     'toma_remedio' => '1', 'remedio' => 'Medicamento A às 10h',
                     'medicamento_controlado' => '1', 'tem_recomendacao' => '1',
                 ])],
@@ -71,6 +72,9 @@ it('submits two relatives from the public form and charges once per family', fun
         ]);
     $memberKey = array_key_last($form->get('data.form_data.familiares'));
     $path = 'form_data.familiares.'.$memberKey;
+    $form->set('data.'.$path.'.parentesco', 'Responsável pela inscrição')
+        ->call('submitForm')->assertHasFormErrors([$path.'.parentesco'])
+        ->set('data.'.$path.'.parentesco', 'Filhos');
     $form->set('data.'.$path.'.data_nascimento', today()->addDay()->toDateString())
         ->call('submitForm')->assertHasFormErrors([$path.'.data_nascimento'])
         ->set('data.'.$path.'.data_nascimento', '2016-05-04');
@@ -80,8 +84,12 @@ it('submits two relatives from the public form and charges once per family', fun
         ->set('data.'.$path.'.recomendacao', 'Cuidado B')
         ->call('submitForm')->assertHasNoFormErrors()->assertSet('comprado', true);
     $form->call('submitForm');
-    $members = array_values(Campista::sole()->form_data['familiares']);
+    $registration = Campista::sole()->form_data;
+    expect((string) $registration['paroquia'])->toBe('0')->and((string) $registration['comunidade'])->toBe('0');
+    $members = array_values($registration['familiares']);
     expect($members)->toHaveCount(2)
+        ->and($members[0]['retiros_acampamentos'])->toBe('Retiro de jovens e acampamento de famílias')
+        ->and($members[1])->not->toHaveKey('retiros_acampamentos')
         ->and($members[1]['medicamento_controlado_observacao'])->toBe('Orientação A')
         ->and($members[1]['data_nascimento'])->toBe('2016-05-04')
         ->and($members[1]['recomendacao'])->toBe('Cuidado B')

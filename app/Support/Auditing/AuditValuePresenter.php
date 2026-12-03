@@ -197,7 +197,7 @@ final class AuditValuePresenter
             'guard_name' => $value === 'web' ? 'Painel' : (string) $value,
             'paroquia' => is_numeric($value) ? ParishCommunityLabels::parishLabel($value) : (string) $value,
             'comunidade' => ParishCommunityLabels::communityLabel($entry['parish'], $value),
-            'parentesco' => ['Mae' => 'Mãe', 'Avos' => 'Avós'][$value] ?? (string) $value,
+            'parentesco' => \App\Support\Campistas\FamilyMemberRole::label((string) $value),
             'tamanho_camiseta' => $value === 'O' ? 'Outro tamanho' : (string) $value,
             'system_key' => ['inscricao' => 'Inscrição', 'contribuicao_equipe_trabalho' => 'Contribuição da equipe de trabalho'][$value] ?? 'Categoria do sistema',
             default => (string) $value,

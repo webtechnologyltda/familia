@@ -89,6 +89,39 @@ final class ParishCommunityLabels
             ->all();
     }
 
+    public static function familyParticipation(array $data): array
+    {
+        if (array_key_exists('paroquia', $data)) {
+            return $data;
+        }
+
+        $affiliations = collect($data['familiares'] ?? [])
+            ->filter(fn ($member) => is_array($member) && filled($member['paroquia'] ?? null))
+            ->map(fn (array $member) => array_intersect_key($member, array_flip(['paroquia', 'comunidade', 'outra_comunidade'])))
+            ->unique(fn (array $member) => self::familyLabel($member));
+
+        if ($affiliations->count() === 1) {
+            return $data + $affiliations->first();
+        }
+
+        if ($affiliations->count() > 1) {
+            $data['participacoes_anteriores'] = $affiliations->map(fn ($member) => self::familyLabel($member))->values()->all();
+        }
+
+        return $data;
+    }
+
+    public static function familyLabel(array $data, bool $short = false): string
+    {
+        $parish = $data['paroquia'] ?? null;
+        $name = is_numeric($parish) ? self::parishLabel($parish, $short) : $parish;
+        $community = (string) $parish === '2'
+            ? ($data['outra_comunidade'] ?? null)
+            : self::communityLabel($parish, $data['comunidade'] ?? null, $short);
+
+        return collect([$name, $community])->filter(fn ($part) => filled($part))->implode(' · ') ?: 'Não informada';
+    }
+
     public static function combinedLabel(mixed $parish, mixed $community, bool $short = false, string $emptyLabel = 'Sem comunidade'): string
     {
         $parishLabel = self::parishLabel($parish, $short);

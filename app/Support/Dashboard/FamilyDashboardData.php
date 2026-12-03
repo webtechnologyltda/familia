@@ -59,7 +59,10 @@ class FamilyDashboardData
                 ->select(['id', 'form_data'])->lazyById();
 
             foreach ($families as $family) {
-                foreach ((array) ($family->form_data['familiares'] ?? []) as $member) {
+                $form = ParishCommunityLabels::familyParticipation($family->form_data ?? []);
+                $community = ParishCommunityLabels::familyLabel($form, short: true);
+                $counts['communities'][$community] = ($counts['communities'][$community] ?? 0) + 1;
+                foreach ((array) ($form['familiares'] ?? []) as $member) {
                     if (! is_array($member)) {
                         continue;
                     }
@@ -72,7 +75,6 @@ class FamilyDashboardData
                     $labels = [
                         'ages' => $this->ageGroup(MemberAge::years($member)),
                         'shirts' => mb_strtoupper($size) ?: 'Não informado',
-                        'communities' => $this->community($member),
                         'retreats' => match ($member['ja_participou_retiro'] ?? null) {
                             true, 1, '1' => 'Já participou',
                             false, 0, '0' => 'Primeira participação',
@@ -104,17 +106,5 @@ class FamilyDashboardData
             $age <= 59 => '30–59 anos',
             default => '60 anos ou mais',
         };
-    }
-
-    private function community(array $member): string
-    {
-        $parish = $member['paroquia'] ?? null;
-        $community = $member['comunidade'] ?? null;
-        $name = is_numeric($parish) ? ParishCommunityLabels::parishLabel($parish, short: true) : $parish;
-        $local = (string) $parish === '2'
-            ? ($member['outra_comunidade'] ?? null)
-            : ParishCommunityLabels::communityLabel($parish, $community, short: true);
-
-        return collect([$name, $local])->filter(fn ($part) => filled($part))->implode(' · ') ?: 'Não informada';
     }
 }
