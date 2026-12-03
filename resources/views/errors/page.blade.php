@@ -13,7 +13,7 @@
             <a class="camp-button" href="{{ $destination ?? route('welcome') }}">{{ $linkText ?? 'Voltar ao início' }} <span aria-hidden="true">→</span></a>
         </div>
         @if ($illustrated)
-            <img class="camp-not-found-map" src="{{ asset("img/errors/{$status}.webp") }}" width="{{ $status === 403 ? 820 : 328 }}" height="{{ $status === 403 ? 641 : 257 }}" alt="">
+            <img class="camp-not-found-map" src="{{ asset("img/errors/{$status}.webp?v=2") }}" width="{{ $status === 403 ? 1640 : 1312 }}" height="{{ $status === 403 ? 1282 : 1028 }}" alt="">
         @endif
     </div>
 </x-camp-public-page>

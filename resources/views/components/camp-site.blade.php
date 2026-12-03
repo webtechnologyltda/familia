@@ -18,7 +18,7 @@
     <meta property="og:description" content="Inscrições e orientações da Paróquia São Domingos de Gusmão e Nossa Senhora do Carmo, em Navegantes.">
     <meta property="og:image" content="{{ asset('img/camp-family.webp') }}">
     <meta property="og:type" content="website">
-    <link rel="icon" href="{{ asset('img/familia_light.png') }}">
+    <link rel="icon" href="{{ asset('img/familia_light.webp') }}">
     @filamentStyles
     <link rel="stylesheet" href="{{ asset('css/filament/filament/app.css') }}">
     @livewireStyles
