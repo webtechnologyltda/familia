@@ -72,11 +72,11 @@
             <use href="#hero-route" class="trail-dots" mask="url(#hero-reveal)"/>
         </svg>
     </section>
-    <section id="mae-dos-campistas" class="camp-wrap camp-story">
+    <section id="sagrada-familia" class="camp-wrap camp-story">
         <div class="camp-story-photo"><img src="{{ asset('img/camp-holy-family.webp') }}" alt="Sagrada Família de Nazaré" width="1100" height="595" loading="lazy"></div>
-        <div><p class="camp-kicker">Mãe dos campistas</p><h2>Nossa Senhora do Carmo</h2>
-            <p class="camp-devotion">Assim como no Monte Carmelo, cada desafio vivido é uma oportunidade de encontro com Deus, buscando a radicalidade espiritual e a coragem. Sob seu manto, encontramos força para vencer tanto os desafios físicos quanto os espirituais.</p>
-            <blockquote>“O escapulário significa pertencer a Maria e estar sob sua proteção constante. Nossa Senhora do Carmo, rogai por nós!” <cite>Papa João Paulo II</cite></blockquote>
+        <div><p class="camp-kicker">Padroeira das famílias</p><h2>Sagrada Família de Nazaré</h2>
+            <p class="camp-devotion">Assim como em Nazaré, cada lar é chamado a ser uma igreja doméstica, lugar de amor, oração e entrega a Deus. Diante dos desafios do dia a dia, renovamos nossa escolha de caminhar juntos na fé e na unidade.</p>
+            <blockquote>“Porém, eu e minha casa serviremos ao Senhor.” <cite>Josué 24, 15</cite></blockquote>
         </div>
     </section>
     <section id="{{ $registrationId }}" class="camp-registration">
