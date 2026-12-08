@@ -5,7 +5,7 @@
             <img src="{{ asset('img/camp-brand.svg') }}" width="93" height="62" alt="">
             Acampamento de Família
         </a>
-        @php($navigation = ['#acampamento' => 'O acampamento', '#mae-dos-campistas' => 'Mãe dos campistas', '#formulario' => 'Inscrição'])
+        @php($navigation = ['#acampamento' => 'O acampamento', '#sagrada-familia' => 'Sagrada Família', '#formulario' => 'Inscrição'])
         <nav class="camp-navigation" aria-label="Navegação principal">
             @foreach ($navigation as $href => $label)<a href="{{ $navigationBase.$href }}">{{ $label }}</a>@endforeach
         </nav>
