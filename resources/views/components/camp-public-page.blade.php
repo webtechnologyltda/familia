@@ -10,7 +10,7 @@
         :description="$description"
         :canonical="$seoRoute ? \App\Support\CampPublicUrls::forRoute($seoRoute) : null"
     />
-    <link rel="icon" href="{{ asset('img/camp-brand.svg') }}" type="image/svg+xml">
+    <link rel="icon" href="{{ asset('img/camp-shield.png') }}" type="image/png">
     @if (! $status || is_file(public_path('hot')) || is_file(public_path('build/manifest.json')))
         @vite('resources/css/camp-site.css')
     @endif

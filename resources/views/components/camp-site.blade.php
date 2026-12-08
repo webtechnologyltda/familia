@@ -15,7 +15,7 @@
     <meta name="page-kind" content="place">
     <meta name="theme-color" content="#f8f5ec">
     <x-camp-seo :title="$pageTitle" :description="$description" :canonical="$canonical" />
-    <link rel="icon" href="{{ asset('img/familia_light.webp') }}">
+    <link rel="icon" href="{{ asset('img/camp-shield.png') }}" type="image/png">
     @filamentStyles
     <link rel="stylesheet" href="{{ asset('css/filament/filament/app.css') }}">
     @livewireStyles
