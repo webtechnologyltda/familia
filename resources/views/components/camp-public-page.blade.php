@@ -5,7 +5,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#173d32">
-    <title>{{ $status ? $status.' · ' : '' }}{{ $title }} · Acampamento de Famílias</title>
+    <title>{{ $status ? $status.' · ' : '' }}{{ $title }} · Acampamento de Família</title>
     <link rel="icon" href="{{ asset('img/camp-brand.svg') }}" type="image/svg+xml">
     @if ($status)
         <meta name="robots" content="noindex">

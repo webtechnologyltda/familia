@@ -23,6 +23,8 @@ class GeneralSettings extends Settings
 
     public int $valor_acampamento = 20000;
 
+    public int $valor_acampamento_infantil = 10000;
+
     public int $valor_equipe_interna = 8000;
 
     public int $valor_equipe_externa = 8000;

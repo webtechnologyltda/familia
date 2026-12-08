@@ -2,7 +2,7 @@
     <article class="camp-document">
         <p>
             A sua privacidade é importante para nós. É política da Web Technology respeitar a sua privacidade em
-            relação a qualquer informação sua que possamos coletar no site do Acampamento de familias, e outros sites que possuímos
+            relação a qualquer informação sua que possamos coletar no site do Acampamento de Família, e outros sites que possuímos
             e operamos.
         </p>
 

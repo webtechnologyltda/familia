@@ -1,6 +1,6 @@
 @php
     $edition = config('acampamento.edicao');
-    $siteName = 'Acampamento de Famílias';
+    $siteName = 'Acampamento de Família';
     $pageTitle = $workTeam ? 'Inscrição da equipe de trabalho · '.$siteName : $edition.' '.$siteName;
 @endphp
 <!DOCTYPE html>
@@ -13,7 +13,7 @@
     <meta name="page-kind" content="place">
     <meta name="theme-color" content="#f8f5ec">
     <title>{{ $pageTitle }}</title>
-    <meta name="description" content="Inscrições, orientações de pagamento e contato do Acampamento de Famílias da Paróquia São Domingos de Gusmão e Nossa Senhora do Carmo, em Navegantes.">
+    <meta name="description" content="Inscrições, orientações de pagamento e contato do Acampamento de Família da Paróquia São Domingos de Gusmão e Nossa Senhora do Carmo, em Navegantes.">
     <meta property="og:title" content="{{ $pageTitle }}">
     <meta property="og:description" content="Inscrições e orientações da Paróquia São Domingos de Gusmão e Nossa Senhora do Carmo, em Navegantes.">
     <meta property="og:image" content="{{ asset('img/camp-family.webp') }}">
@@ -57,7 +57,7 @@
         </div>
         <div class="camp-wrap camp-hero-copy">
             <p class="camp-kicker">Navegantes · Santa Catarina</p>
-            <h1>{{ $edition }} Acampamento<br>de Famílias</h1>
+            <h1>{{ $edition }} Acampamento<br>de Família</h1>
             <p class="camp-date"><x-heroicon-o-calendar-days />{{ config('acampamento.datas') }}</p>
             <p class="camp-place"><x-heroicon-o-map-pin />Navegantes, SC</p>
             <a class="camp-button" href="#formulario">{{ $workTeam ? 'Inscrever-se para trabalhar' : 'Inscrever minha família' }} <span aria-hidden="true">→</span></a>
@@ -73,7 +73,7 @@
         </svg>
     </section>
     <section id="mae-dos-campistas" class="camp-wrap camp-story">
-        <div class="camp-story-photo"><img src="{{ asset('img/camp-mary.webp') }}" alt="Nossa Senhora do Carmo com o Menino Jesus" width="614" height="370" loading="lazy"></div>
+        <div class="camp-story-photo"><img src="{{ asset('img/camp-holy-family.webp') }}" alt="Sagrada Família de Nazaré" width="1100" height="595" loading="lazy"></div>
         <div><p class="camp-kicker">Mãe dos campistas</p><h2>Nossa Senhora do Carmo</h2>
             <p class="camp-devotion">Assim como no Monte Carmelo, cada desafio vivido é uma oportunidade de encontro com Deus, buscando a radicalidade espiritual e a coragem. Sob seu manto, encontramos força para vencer tanto os desafios físicos quanto os espirituais.</p>
             <blockquote>“O escapulário significa pertencer a Maria e estar sob sua proteção constante. Nossa Senhora do Carmo, rogai por nós!” <cite>Papa João Paulo II</cite></blockquote>
@@ -81,7 +81,7 @@
     </section>
     <section id="{{ $registrationId }}" class="camp-registration">
         <div class="camp-register-head" id="formulario" tabindex="-1"><div class="camp-wrap">
-            <div><p class="camp-kicker">{{ $edition }} Acampamento de Famílias</p><h2>Inscrição {{ $workTeam ? 'da equipe' : 'da família' }}</h2></div>
+            <div><p class="camp-kicker">{{ $edition }} Acampamento de Família</p><h2>Inscrição {{ $workTeam ? 'da equipe' : 'da família' }}</h2></div>
             @include('components.camp-landscape')
         </div></div>
         <div class="camp-wrap camp-register-grid">

@@ -54,6 +54,7 @@ it('submits two relatives from the public form and charges once per family', fun
         'cep' => '88000000', 'street' => 'Rua Central', 'neighborhood' => 'Centro', 'city' => 'Navegantes', 'state' => 'SC',
     ])]);
     $member = ['nome' => 'Ana Silva', 'data_nascimento' => '1991-06-12', 'parentesco' => 'Responsável pela inscrição', 'tamanho_camiseta' => 'M', 'toma_remedio' => '0', 'tem_recomendacao' => '0', 'ja_participou_retiro' => '1', 'retiros_acampamentos' => 'Retiro de jovens e acampamento de famílias'];
+    $childBirthDate = today()->subYears(10)->toDateString();
     $form = Livewire\Livewire::test(CampistaForm::class)
         ->fillForm([
             'nome' => 'Silva',
@@ -61,7 +62,7 @@ it('submits two relatives from the public form and charges once per family', fun
             'form_data' => [
                 'paroquia' => '0', 'comunidade' => '0',
                 'familiares' => [$member, array_replace($member, [
-                    'ja_participou_retiro' => '0', 'nome' => 'João Silva', 'data_nascimento' => '2016-05-04', 'parentesco' => 'Filhos',
+                    'ja_participou_retiro' => '0', 'nome' => 'João Silva', 'data_nascimento' => $childBirthDate, 'parentesco' => 'Filhos',
                     'toma_remedio' => '1', 'remedio' => 'Medicamento A às 10h',
                     'medicamento_controlado' => '1', 'tem_recomendacao' => '1',
                 ])],
@@ -77,7 +78,7 @@ it('submits two relatives from the public form and charges once per family', fun
         ->set('data.'.$path.'.parentesco', 'Filhos');
     $form->set('data.'.$path.'.data_nascimento', today()->addDay()->toDateString())
         ->call('submitForm')->assertHasFormErrors([$path.'.data_nascimento'])
-        ->set('data.'.$path.'.data_nascimento', '2016-05-04');
+        ->set('data.'.$path.'.data_nascimento', $childBirthDate);
     $form->call('submitForm')->assertHasFormErrors([
         $path.'.medicamento_controlado_observacao', $path.'.recomendacao',
     ])->set('data.'.$path.'.medicamento_controlado_observacao', 'Orientação A')
@@ -92,9 +93,13 @@ it('submits two relatives from the public form and charges once per family', fun
         ->and($members[0]['retiros_acampamentos'])->toBe('Retiro de jovens e acampamento de famílias')
         ->and($members[1])->not->toHaveKey('retiros_acampamentos')
         ->and($members[1]['medicamento_controlado_observacao'])->toBe('Orientação A')
-        ->and($members[1]['data_nascimento'])->toBe('2016-05-04')
+        ->and($members[1]['data_nascimento'])->toBe($childBirthDate)
         ->and($members[1]['recomendacao'])->toBe('Cuidado B')
-        ->and(Lancamento::sole()->valor)->toBe(40000);
+        ->and(Lancamento::sole()->valor)->toBe(30000);
+
+    $members[1]['data_nascimento'] = today()->subYears(11)->toDateString();
+    FamilyRegistration::save(Campista::sole(), ['form_data' => array_replace($registration, ['familiares' => $members])]);
+    expect(Lancamento::sole()->valor)->toBe(40000);
 });
 
 it('exports a printable report restricted to its organizer', function () {

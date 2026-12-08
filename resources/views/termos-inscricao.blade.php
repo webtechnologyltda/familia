@@ -1,7 +1,7 @@
 <x-camp-public-page title="Termo de Inscrição">
     <article class="camp-document">
         <p>
-            Agradecemos o seu interesse e apoio ao acampamento Acampamento de familias. É importante esclarecer que, ao realizar a inscrição, você está contribuindo financeiramente para a realização do acampamento, ajudando a cobrir despesas como organização, infraestrutura e materiais necessários para a sua execução.
+            Agradecemos o seu interesse e apoio ao Acampamento de Família. É importante esclarecer que, ao realizar a inscrição, você está contribuindo financeiramente para a realização do acampamento, ajudando a cobrir despesas como organização, infraestrutura e materiais necessários para a sua execução.
         </p>
 
         <h2>1. Natureza de Doação</h2>
@@ -30,7 +30,7 @@
         </p>
 
         <p>
-            Esta política de não devolução é válida para todas as inscrições realizadas no evento Acampamento de familias e está sujeita a alterações sem aviso prévio, conforme necessário para garantir a melhor execução do acampamento.
+            Esta política de não devolução é válida para todas as inscrições realizadas no evento Acampamento de Família e está sujeita a alterações sem aviso prévio, conforme necessário para garantir a melhor execução do acampamento.
         </p>
     </article>
 </x-camp-public-page>

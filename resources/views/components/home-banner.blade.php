@@ -1,7 +1,7 @@
 <section class="relative  w-full flex justify-center mt-[240px]">
     <div class="w-[700px]  md:w-[900px] container h-auto  ">
         <h1 class="w-full text-white  text-3xl sm:text-5xl lg:text-7xl font-secondary text-center uppercase tracking-widest mt-24 sm:mt-48 font-bold">
-            {{ config('acampamento.edicao') }} Acampamento de Famílias
+            {{ config('acampamento.edicao') }} Acampamento de Família
         </h1>
 
 

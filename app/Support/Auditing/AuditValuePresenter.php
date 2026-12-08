@@ -179,7 +179,7 @@ final class AuditValuePresenter
         if (is_bool($value) || in_array($key, ['ativo', 'presenca', 'is_equipe_externa', 'ja_participou_retiro', 'aceite_termo_inscricao', 'aceitar_politica_privacidade', 'cartao_revisao_pendente'], true)) {
             return filter_var($value, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) === null ? 'Não informado' : (filter_var($value, FILTER_VALIDATE_BOOLEAN) ? 'Sim' : 'Não');
         }
-        if (in_array($key, ['valor', 'valor_padrao', 'valor_acampamento', 'valor_equipe_interna', 'valor_equipe_externa'], true) && is_numeric($value)) {
+        if (in_array($key, ['valor', 'valor_padrao', 'valor_acampamento', 'valor_acampamento_infantil', 'valor_equipe_interna', 'valor_equipe_externa'], true) && is_numeric($value)) {
             return 'R$ '.number_format($value / 100, 2, ',', '.');
         }
         if (is_string($value) && preg_match('/^\d{4}-\d{2}-\d{2}(?:[T ].*)?$/D', $value)) {

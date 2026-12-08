@@ -12,6 +12,7 @@ use App\Models\CategoriaLancamento;
 use App\Models\EquipeTrabalho;
 use App\Models\Lancamento;
 use App\Settings\GeneralSettings;
+use App\Support\Campistas\MemberAge;
 use App\Support\Campistas\ParishCommunityLabels;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -44,7 +45,7 @@ class FamilyRegistration
                 $family = $family->newQuery()->lockForUpdate()->findOrFail($family->getKey());
             }
             $previousStatus = $family->status;
-            $previousCount = count($family->form_data['familiares'] ?? []);
+            $previousMembers = $family->form_data['familiares'] ?? [];
             $previousGroup = $family->grupo_equipe_trabalho_id;
             $previousForm = ParishCommunityLabels::familyParticipation($family->form_data ?? []);
             if (array_key_exists('paroquia', $data['form_data'] ?? [])) {
@@ -99,14 +100,24 @@ class FamilyRegistration
                 if ($camp && $family->status === StatusInscricao::Pendente && $charge->status === StatusLacamento::Cancelado) {
                     $charge->status = StatusLacamento::Pendente;
                 }
-                $priceChanged = $previousCount !== count($members) || (! $camp && $previousGroup !== $family->grupo_equipe_trabalho_id);
+                $childCount = $camp ? self::childCount($members) : 0;
+                $priceChanged = count($previousMembers) !== count($members)
+                    || ($camp && $childCount !== self::childCount($previousMembers))
+                    || (! $camp && $previousGroup !== $family->grupo_equipe_trabalho_id);
                 if ($priceChanged && $charge->exists && $charge->status === StatusLacamento::Pago) {
-                    throw ValidationException::withMessages(['data.form_data.familiares' => 'A quantidade de integrantes e o grupo de uma inscrição quitada só podem mudar após o ajuste financeiro.']);
+                    throw ValidationException::withMessages(['data.form_data.familiares' => 'Alterações nos integrantes ou no grupo que afetem a cobrança de uma inscrição quitada exigem um ajuste financeiro.']);
                 }
                 if ((! $charge->exists || $priceChanged) && $charge->status !== StatusLacamento::Pago) {
-                    $price = $camp ? $settings->valor_acampamento : ($family->grupoEquipeTrabalho?->is_equipe_externa ? $settings->valor_equipe_externa : $settings->valor_equipe_interna);
+                    if ($camp) {
+                        $total = $childCount * $settings->valor_acampamento_infantil
+                            + (count($members) - $childCount) * $settings->valor_acampamento;
+                    } else {
+                        $price = $family->grupoEquipeTrabalho?->is_equipe_externa ? $settings->valor_equipe_externa : $settings->valor_equipe_interna;
+                        $total = count($members) * $price;
+                    }
+
                     $received = Lancamento::where('cobranca_de', $charge->id)->whereNotNull('cobranca_de')->where('status', StatusLacamento::Pago)->sum('valor');
-                    $charge->valor = count($members) * $price - $received;
+                    $charge->valor = $total - $received;
                     if ($charge->valor < 0) {
                         throw ValidationException::withMessages(['data.form_data.familiares' => 'Os pagamentos recebidos excedem o novo total da inscrição.']);
                     }
@@ -122,5 +133,14 @@ class FamilyRegistration
 
             return $family;
         });
+    }
+
+    private static function childCount(array $members): int
+    {
+        return count(array_filter($members, function (array $member): bool {
+            $age = MemberAge::years($member);
+
+            return $age !== null && $age <= 10;
+        }));
     }
 }

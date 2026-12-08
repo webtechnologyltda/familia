@@ -3,7 +3,7 @@
     <div class="camp-wrap">
         <a class="camp-brand" href="{{ route('welcome') }}">
             <img src="{{ asset('img/camp-brand.svg') }}" width="93" height="62" alt="">
-            Acampamento de Famílias
+            Acampamento de Família
         </a>
         @php($navigation = ['#acampamento' => 'O acampamento', '#mae-dos-campistas' => 'Mãe dos campistas', '#formulario' => 'Inscrição'])
         <nav class="camp-navigation" aria-label="Navegação principal">

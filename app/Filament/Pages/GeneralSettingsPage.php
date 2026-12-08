@@ -107,9 +107,9 @@ class GeneralSettingsPage extends Page
                         ])->columnSpanFull(),
                         Section::make('Valores por integrante')->schema(array_map(
                             fn ($key, $label) => MoneyInput::make($key)->label($label)->centsBetween(0, 2147483647)->required()
-                                ->visible(fn (Get $get): bool => $key === 'valor_acampamento' || $get('equipe_trabalho_habilitada')),
-                            ['valor_acampamento', 'valor_equipe_interna', 'valor_equipe_externa'],
-                            ['Família', 'Equipe interna', 'Equipe externa'],
+                                ->visible(fn (Get $get): bool => str_starts_with($key, 'valor_acampamento') || $get('equipe_trabalho_habilitada')),
+                            ['valor_acampamento_infantil', 'valor_acampamento', 'valor_equipe_interna', 'valor_equipe_externa'],
+                            ['Até 10 anos', 'A partir de 11 anos', 'Equipe interna', 'Equipe externa'],
                         ))->columns(3)->columnSpanFull(),
                         Section::make('Recebimentos de cartão')->schema([
                             TextInput::make('cartao_maximo_parcelas')->label('Máximo de parcelas')->integer()->minValue(1)->maxValue(36)->required(),
