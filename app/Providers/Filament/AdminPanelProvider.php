@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Auth\Login;
 use App\Filament\Dashboard;
 use Filament\Enums\ThemeMode;
 use Filament\Http\Middleware\Authenticate;
@@ -63,7 +64,7 @@ class AdminPanelProvider extends PanelProvider
                     ->enableBrowserSessions()
                     ->enablePasskeys(relyingPartyIcon: '/img/camp-shield.png')
             )
-            ->login()
+            ->login(Login::class)
             ->passwordReset()
             ->renderHook(PanelsRenderHook::STYLES_AFTER, fn () => app(Vite::class)('resources/css/familia-panel.css'))
             ->renderHook(PanelsRenderHook::GLOBAL_SEARCH_BEFORE, fn () => view('filament.components.visit-site'))
