@@ -1,4 +1,4 @@
-<x-camp-public-page title="Termo de Inscrição">
+<x-camp-public-page title="Termo de Inscrição" seo-route="termos-inscricao" description="Consulte as condições de inscrição e pagamento do Acampamento de Família em Navegantes.">
     <article class="camp-document">
         <p>
             Agradecemos o seu interesse e apoio ao Acampamento de Família. É importante esclarecer que, ao realizar a inscrição, você está contribuindo financeiramente para a realização do acampamento, ajudando a cobrir despesas como organização, infraestrutura e materiais necessários para a sua execução.

@@ -1,4 +1,4 @@
-<x-camp-public-page title="Política de Privacidade">
+<x-camp-public-page title="Política de Privacidade" seo-route="politica-privacidade" description="Saiba como o site do Acampamento de Família usa dados de inscrição, cookies essenciais e estatísticas opcionais.">
     <article class="camp-document">
         <p>
             A sua privacidade é importante para nós. É política da Web Technology respeitar a sua privacidade em
@@ -27,9 +27,14 @@
 
         <h2>4. Cookies e tecnologias de rastreamento</h2>
         <p>
-            Utilizamos cookies para armazenar informações sobre preferências dos visitantes, registrar informações
-            específicas sobre as páginas que os usuários acessam ou visitam e personalizar o conteúdo da página com base
-            no tipo de navegador ou outras informações que o visitante envia via navegador.
+            Os cookies essenciais mantêm a sessão e protegem o envio do formulário. Após o envio, um cookie pode
+            lembrar neste navegador que a inscrição já foi recebida ou está na lista de espera por até 90 dias.
+            Sua preferência de cookies é guardada por até 180 dias.
+        </p>
+        <p>
+            Com sua permissão, o Google Analytics usa cookies para medir visitas às páginas públicas.
+            Você pode aceitar ou recusar as estatísticas no menu “Preferências de cookies” no rodapé e mudar
+            sua escolha a qualquer momento. A inscrição funciona com os cookies essenciais.
         </p>
 
         <h2>5. Segurança das informações</h2>

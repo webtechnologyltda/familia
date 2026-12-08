@@ -5,6 +5,7 @@
     </div>
     <nav class="camp-legal-links" aria-label="Documentos"><a href="{{ route('termos-inscricao') }}">Termo de inscrição</a>
         <a href="{{ route('politica-privacidade') }}">Política de privacidade</a>
+        <button type="button" data-cookie-preferences aria-controls="cookie-preferences" hidden>Preferências de cookies</button>
     </nav>
     <span class="camp-credit">Desenvolvido por <a href="https://webtechnology.com.br">Web Technology</a></span>
 </div></footer>

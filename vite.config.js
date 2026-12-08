@@ -11,6 +11,7 @@ export default defineConfig({
                 'resources/css/camp-site.css',
                 'resources/js/camp-site.js',
                 'resources/js/camp-pix.js',
+                'resources/js/camp-cookies.js',
             ],
             refresh: [
                 ...refreshPaths,

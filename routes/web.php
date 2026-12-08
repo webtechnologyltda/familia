@@ -4,6 +4,7 @@ use App\Actions\Reports\ExportFamilyReportHtmlAction;
 use App\Http\Controllers\Admin\ReportExportFileController;
 use App\Http\Controllers\FamilyInvitationController;
 use App\Settings\GeneralSettings;
+use App\Support\CampPublicUrls;
 use App\Support\RegistrationAccessGuard;
 use App\Support\RegistrationConfirmation;
 use App\Support\Reports\FamilyReportType;
@@ -77,6 +78,26 @@ Route::post('/inscricao/{tipo}/nova', function (string $tipo) {
 
     return redirect()->to(route($tipo === 'equipe' ? 'inscricao-equipe-trabalho' : 'campista').'#formulario');
 })->whereIn('tipo', ['familia', 'equipe'])->name('inscricao.nova');
+
+Route::get('/robots.txt', function () {
+    $directives = app()->isProduction()
+        ? "User-agent: *\nDisallow: /admin\nSitemap: ".CampPublicUrls::forRoute('sitemap')."\n"
+        : "User-agent: *\nDisallow: /\n";
+
+    return response($directives)->header('Content-Type', 'text/plain; charset=UTF-8');
+});
+
+Route::get('/sitemap.xml', function (RegistrationAccessGuard $guard, GeneralSettings $settings) {
+    abort_unless(app()->isProduction(), 404);
+
+    $urls = array_filter([
+        CampPublicUrls::registration($guard, $settings),
+        CampPublicUrls::forRoute('politica-privacidade'),
+        CampPublicUrls::forRoute('termos-inscricao'),
+    ]);
+
+    return response()->view('sitemap', compact('urls'))->header('Content-Type', 'application/xml; charset=UTF-8');
+})->name('sitemap');
 
 Route::get('/politica-privacidade', function () {
     return view('politica-privacidade');

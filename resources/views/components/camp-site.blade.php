@@ -1,6 +1,8 @@
 @php
     $edition = config('acampamento.edicao');
     $siteName = 'Acampamento de Família';
+    $canonical = $workTeam ? null : \App\Support\CampPublicUrls::registration(app(\App\Support\RegistrationAccessGuard::class), $settings);
+    $description = 'Inscrições e informações para o '.$edition.' Acampamento de Família, em Navegantes, SC. Confira datas, valores e orientações para participar.';
     $pageTitle = $workTeam ? 'Inscrição da equipe de trabalho · '.$siteName : $edition.' '.$siteName;
 @endphp
 <!DOCTYPE html>
@@ -12,12 +14,7 @@
     <meta name="site-kind" content="other">
     <meta name="page-kind" content="place">
     <meta name="theme-color" content="#f8f5ec">
-    <title>{{ $pageTitle }}</title>
-    <meta name="description" content="Inscrições, orientações de pagamento e contato do Acampamento de Família da Paróquia São Domingos de Gusmão e Nossa Senhora do Carmo, em Navegantes.">
-    <meta property="og:title" content="{{ $pageTitle }}">
-    <meta property="og:description" content="Inscrições e orientações da Paróquia São Domingos de Gusmão e Nossa Senhora do Carmo, em Navegantes.">
-    <meta property="og:image" content="{{ asset('img/camp-family.webp') }}">
-    <meta property="og:type" content="website">
+    <x-camp-seo :title="$pageTitle" :description="$description" :canonical="$canonical" />
     <link rel="icon" href="{{ asset('img/familia_light.webp') }}">
     @filamentStyles
     <link rel="stylesheet" href="{{ asset('css/filament/filament/app.css') }}">
@@ -105,6 +102,9 @@
     </section>
 </main>
 @include('components.camp-footer')
+@if ($canonical)
+    <x-camp-cookie-preferences />
+@endif
 @livewire('notifications')
 @filamentScripts(['filament/support', 'filament/actions', 'filament/forms', 'filament/notifications', 'filament/schemas'])
 @livewireScripts
