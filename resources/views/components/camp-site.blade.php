@@ -74,7 +74,7 @@
     </section>
     <section id="sagrada-familia" class="camp-wrap camp-story">
         <div class="camp-story-photo"><img src="{{ asset('img/camp-holy-family.webp') }}" alt="Sagrada Família de Nazaré" width="1100" height="595" loading="lazy"></div>
-        <div><p class="camp-kicker">Padroeira das famílias</p><h2>Sagrada Família de Nazaré</h2>
+        <div><p class="camp-kicker">Modelo para as famílias</p><h2>Sagrada Família de Nazaré</h2>
             <p class="camp-devotion">Assim como em Nazaré, cada lar é chamado a ser uma igreja doméstica, lugar de amor, oração e entrega a Deus. Diante dos desafios do dia a dia, renovamos nossa escolha de caminhar juntos na fé e na unidade.</p>
             <blockquote>“Porém, eu e minha casa serviremos ao Senhor.” <cite>Josué 24, 15</cite></blockquote>
         </div>
