@@ -24,6 +24,9 @@
 }
 
 
+.fi-panel-admin.camp-admin-login .fi-simple-main {
+    box-shadow: 0 0 0 1px var(--rule), 0 1rem 3rem #10291f45;
+}
 .fi-panel-admin .fi-topbar {
     background: var(--paper);
 }
@@ -462,6 +465,13 @@
     background: #f5f6f7;
     color: var(--pine);
     font-family: var(--body-font);
+}
+.fi-panel-admin.camp-admin-login {
+    --login-photo: url('/img/camp-family.webp');
+    background: linear-gradient(135deg, #10291f85, #10291f35), var(--login-photo) center / cover no-repeat, #173d32;
+}
+@media (max-width: 699px) {
+    .fi-panel-admin.camp-admin-login { --login-photo: url('/img/camp-family-mobile.webp'); }
 }
 .fi-panel-admin :is(.fi-header-heading, .fi-simple-header-heading, .fi-section-header-heading, .fi-ta-header-heading, .fi-wi-stats-overview-stat-value) {
     color: var(--pine);
