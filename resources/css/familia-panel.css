@@ -537,7 +537,7 @@
 }
 
 .camp-wordmark { height: 100%; display: inline-flex; gap: .55rem; align-items: center; color: var(--pine); font: 760 1rem/1 var(--display); letter-spacing: -.035em; }
-.camp-wordmark img { width: 3rem; height: 100%; object-fit: contain; }
+.camp-wordmark img { width: auto; height: 100%; flex: none; object-fit: contain; }
 .dashboard-location { display: inline-flex; align-items: center; gap: .65rem; padding-inline-start: 1.2rem; border-inline-start: 1px solid var(--rule); color: #54675e; font-size: .875rem; }
 .dashboard-location svg { width: 1rem; }
 .dashboard-location strong { color: var(--pine); }
