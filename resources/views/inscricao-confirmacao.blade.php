@@ -10,7 +10,7 @@
             <img src="{{ asset('img/camp-confirmacao-desktop.webp') }}" width="870" height="335" alt="">
         </picture>
         <div class="confirmation-copy">
-            <p class="camp-kicker"><span aria-hidden="true">✓</span> {{ config('acampamento.edicao') }} Acampamento de Famílias</p>
+            <p class="camp-kicker"><span aria-hidden="true">✓</span> {{ config('acampamento.edicao') }} Acampamento de Família</p>
             <h1>{{ $title }}</h1>
             <p>{{ $waiting ? 'Aguarde a confirmação da vaga antes de pagar. A equipe entrará em contato quando houver vagas para toda a família.' : 'Para confirmar a participação, faça o pagamento e envie o comprovante à equipe.' }}</p>
         </div>
@@ -24,7 +24,7 @@
                     <p>Equipe interna <strong>R$ {{ number_format($settings->valor_equipe_interna / 100, 2, ',', '.') }}</strong></p>
                     <p>Equipe externa <strong>R$ {{ number_format($settings->valor_equipe_externa / 100, 2, ',', '.') }}</strong></p>
                 @else
-                    <p class="confirmation-price"><strong>R$ {{ number_format($settings->valor_acampamento / 100, 2, ',', '.') }}</strong> por pessoa</p>
+                    @include('components.camp-family-prices', ['priceClass' => 'confirmation-price'])
                 @endif
                 <p>Faça um único Pix com o valor total da família.</p>
                 @if (filled($settings->pix_copia_cola))

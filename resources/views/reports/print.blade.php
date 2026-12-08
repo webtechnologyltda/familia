@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ $title }} · Acampamento de Famílias</title>
+    <title>{{ $title }} · Acampamento de Família</title>
     <style>
         @font-face { font-family: CampDisplay; src: url(data:font/woff2;base64,{{ base64_encode(file_get_contents(resource_path('fonts/bricolage-grotesque.woff2'))) }}) format('woff2'); font-weight: 100 900; }
         @font-face { font-family: CampText; src: url(data:font/woff2;base64,{{ base64_encode(file_get_contents(resource_path('fonts/dm-sans.woff2'))) }}) format('woff2'); font-weight: 100 900; }
@@ -41,7 +41,7 @@
         @media (max-width:520px) { body { font-size:13px; } h1 { font-size:1.65em; } td,th { padding:.45em .35em; } }
         @page {
             size:A4; margin:14mm 15mm 17mm;
-            @bottom-left { content:"Acampamento de Famílias  ·  {{ $title }}"; font:8pt sans-serif; color:#53685e; }
+            @bottom-left { content:"Acampamento de Família  ·  {{ $title }}"; font:8pt sans-serif; color:#53685e; }
             @bottom-right { content:counter(page) " / " counter(pages); font:8pt sans-serif; color:#53685e; }
         }
         @media print {
@@ -65,7 +65,7 @@
         <header>
             <div class="mast">
                 <img alt="" src="data:image/svg+xml;base64,{{ base64_encode(file_get_contents(public_path('img/camp-brand.svg'))) }}">
-                <div><strong>{{ config('acampamento.edicao') }} Acampamento de Famílias</strong><small>Paróquia São Domingos de Gusmão e Nossa Senhora do Carmo</small></div>
+                <div><strong>{{ config('acampamento.edicao') }} Acampamento de Família</strong><small>Paróquia São Domingos de Gusmão e Nossa Senhora do Carmo</small></div>
             </div>
             <div class="heading">
                 <img alt="" src="data:image/webp;base64,{{ base64_encode(file_get_contents(public_path('img/dashboard-acampamento.webp'))) }}">

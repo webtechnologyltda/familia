@@ -108,7 +108,7 @@ class AdminPanelProvider extends PanelProvider
             ->favicon(asset('img/familia_light.webp'))
             ->darkMode(false)
             ->defaultThemeMode(ThemeMode::Light)
-            ->brandName('Acampamento de Famílias')
+            ->brandName('Acampamento de Família')
             ->brandLogo(fn () => view('filament.components.camp-wordmark'))
             ->brandLogoHeight('40px')
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\\Filament\\Resources')

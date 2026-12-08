@@ -2,7 +2,7 @@
     <div class="camp-dashboard" @if ($showRegistrations) wire:poll.60s @endif>
         <section class="dashboard-camp-banner" aria-label="Acampamento">
             <p><x-heroicon-o-map-pin /> Navegantes, SC</p>
-            <h2>{{ config('acampamento.edicao') }} Acampamento de Famílias</h2>
+            <h2>{{ config('acampamento.edicao') }} Acampamento de Família</h2>
             <span><x-heroicon-o-calendar-days /> {{ config('acampamento.datas') }}</span>
         </section>
         @if ($showRegistrations)

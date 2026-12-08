@@ -8,7 +8,7 @@
         <p>Equipe interna <strong>R$ {{ number_format($settings->valor_equipe_interna / 100, 2, ',', '.') }}</strong></p>
         <p>Equipe externa <strong>R$ {{ number_format($settings->valor_equipe_externa / 100, 2, ',', '.') }}</strong></p>
     @else
-        <p class="camp-price"><strong>R$ {{ number_format($settings->valor_acampamento / 100, 2, ',', '.') }}</strong> por pessoa</p>
+        @include('components.camp-family-prices', ['priceClass' => 'camp-price'])
     @endif
     <button type="button" class="payment-toggle" @click="expanded = !expanded" :aria-expanded="expanded" aria-controls="payment-details" aria-label="Detalhes do pagamento"><x-heroicon-o-chevron-down /></button>
     <div id="payment-details" class="payment-details" :class="{ 'is-open': expanded }"><div>
