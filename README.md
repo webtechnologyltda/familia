@@ -19,6 +19,15 @@ lerd artisan boost:update --no-discover
 
 Para o primeiro acesso, crie o usuário local com `lerd artisan make:filament-user` e conceda o perfil com `lerd artisan familia:administrador email-do-organizador`. O seeder instala as permissões. Cada instalação define as próprias credenciais.
 
+Durante o deploy em produção, execute:
+
+```sh
+php artisan migrate --force
+php artisan db:seed --class=PermissionSeeder --force
+```
+
+A migração provisiona os perfis Super Administrador, Administrador, Financeiro, Enfermaria e Usuário Comum. O seeder garante que os perfis padrão estejam presentes a cada deploy e preserva as permissões configuradas nos perfis existentes.
+
 ## Inscrições
 
 Em **Configurações Gerais**, a organização define o limite total de participantes, os valores por pessoa, a liberação das inscrições e os links restritos. Quando faltam vagas para a família inteira, a inscrição entra na lista de espera. A equipe pode gerar um convite de 48 horas para a família confirmar. A confirmação verifica as vagas novamente e gera a cobrança em uma única transação.

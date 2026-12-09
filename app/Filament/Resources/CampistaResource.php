@@ -97,10 +97,11 @@ class CampistaResource extends Resource
             ->actions([
                 Action::make('convite')
                     ->label('Convite da lista de espera')
-                    ->visible(fn (Campista $record) => $record->status === StatusInscricao::Espera && auth()->user()->can('update', $record))
+                    ->authorize(fn (Campista $record) => auth()->user()->can('update', $record) && auth()->user()->can('invite_waitlisted_family'))
+                    ->visible(fn (Campista $record) => $record->status === StatusInscricao::Espera)
                     ->modalSubmitAction(false)
                     ->modalContent(function (Campista $record) {
-                        abort_unless(auth()->user()->can('update', $record), 403);
+                        abort_unless(auth()->user()->can('update', $record) && auth()->user()->can('invite_waitlisted_family'), 403);
                         $record->newQuery()->whereKey($record->id)->whereNull('invitation_key')->update(['invitation_key' => (string) Str::uuid()]);
                         $key = $record->refresh()->invitation_key;
 
@@ -176,8 +177,14 @@ class CampistaResource extends Resource
                     ->modalIcon('heroicon-o-hand-thumb-down'),
 
                 Action::make('Cancelar')
-                    ->action(fn (Campista $record, array $data) => CancelFamilyRegistration::execute($record, $data['observacoes'], (bool) ($data['estornar'] ?? false)))
-                    ->visible(fn (Campista $record) => $record->status !== StatusInscricao::Cancelado && auth()->user()->can('update', $record))
+                    ->authorize(fn (Campista $record) => auth()->user()->can('update', $record))
+                    ->action(function (Campista $record, array $data): void {
+                        $refund = (bool) ($data['estornar'] ?? false);
+                        abort_if($refund && ! auth()->user()->can('refund_family_registration'), 403);
+
+                        CancelFamilyRegistration::execute($record, $data['observacoes'], $refund);
+                    })
+                    ->visible(fn (Campista $record) => $record->status !== StatusInscricao::Cancelado)
                     ->requiresConfirmation()
                     ->color('danger')
                     ->iconButton()
@@ -186,7 +193,9 @@ class CampistaResource extends Resource
                         'observacoes' => $record->observacoes,
                     ])
                     ->form([
-                        Toggle::make('estornar')->label('Registrar estorno da cobrança paga')->visible(fn (Campista $record) => $record->status === StatusInscricao::Pago)->default(false),
+                        Toggle::make('estornar')->label('Registrar estorno da cobrança paga')
+                            ->visible(fn (Campista $record) => $record->status === StatusInscricao::Pago && auth()->user()->can('refund_family_registration'))
+                            ->default(false),
                         Textarea::make('observacoes')
                             ->label('Observação')
                             ->placeholder('Motivo do Cancelamento')

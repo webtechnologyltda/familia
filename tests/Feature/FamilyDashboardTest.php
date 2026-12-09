@@ -11,7 +11,7 @@ use Spatie\Permission\Models\Role;
 
 it('shows the existing dashboard and the seven additional registration charts', function () {
     $organizer = User::factory()->create();
-    $organizer->assignRole(Role::create(['name' => 'Super Administrador']));
+    $organizer->assignRole(Role::findByName('Super Administrador'));
     Livewire::withoutLazyLoading();
 
     $this->actingAs($organizer)->get('/admin')->assertOk()
@@ -55,6 +55,18 @@ it('restricts registration charts to users allowed to view families', function (
     Livewire::actingAs(User::factory()->create())
         ->test(FamilyRegistrationChart::class, ['metric' => 'shirts'])
         ->assertForbidden();
+});
+
+it('requires the check-in widget permission separately from listing families', function () {
+    $user = User::factory()->create();
+    $user->givePermissionTo('view_any_campista');
+
+    Livewire::actingAs($user)->test(FamilyRegistrationChart::class, ['metric' => 'checkins'])
+        ->assertForbidden();
+
+    $user->givePermissionTo('widget_family_checkins');
+    Livewire::actingAs($user)->test(FamilyRegistrationChart::class, ['metric' => 'checkins'])
+        ->assertSeeText('Check-in das famílias');
 });
 
 it('shows individual health observations only to the health team', function () {

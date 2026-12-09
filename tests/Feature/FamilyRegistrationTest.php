@@ -44,7 +44,7 @@ it('keeps relatives together when admitting a family from the waiting list', fun
 
 it('renders administrative pages for the authorized organizer', function (string $path) {
     $admin = User::factory()->create();
-    $admin->assignRole(Role::create(['name' => 'Super Administrador']));
+    $admin->assignRole(Role::findByName('Super Administrador'));
     $this->withoutExceptionHandling()->actingAs($admin)->get($path)->assertOk();
 })->with(['/admin', '/admin/campistas', '/admin/campistas/create', '/admin/equipe-trabalhos', '/admin/equipe-trabalhos/create', '/admin/lancamentos', '/admin/lancamentos/create', '/admin/tribos', '/admin/users', '/admin/general-settings-page', '/admin/audits', '/admin/categoria-lancamentos', '/admin/categoria-lancamentos/create', '/admin/grupo-equipe-trabalhos', '/admin/family-reports', '/admin/recebimentos-cartao', '/admin/users/create', '/admin/roles']);
 
@@ -105,7 +105,7 @@ it('submits two relatives from the public form and charges once per family', fun
 it('exports a printable report restricted to its organizer', function () {
     Storage::fake('local');
     $user = User::factory()->create();
-    $user->assignRole(Role::create(['name' => 'Super Administrador']));
+    $user->assignRole(Role::findByName('Super Administrador'));
     $export = app(EnsureReportExportAction::class)
         ->execute($user, FamilyReportType::Families, []);
     expect($export->refresh()->isReady())->toBeTrue();
@@ -165,7 +165,7 @@ it('allocates one payment across families and preserves partial receipts during 
 
 it('prints all family reports with a legacy registration', function () {
     $organizer = User::factory()->create();
-    $organizer->assignRole(Role::create(['name' => 'Super Administrador']));
+    $organizer->assignRole(Role::findByName('Super Administrador'));
     FamilyRegistration::save(new Campista, ['nome' => 'Ferreira', 'form_data' => ['familiares' => [['nome' => 'Bia']]]]);
     $reports = app(\App\Actions\Reports\ExportFamilyReportHtmlAction::class);
     foreach (FamilyReportType::cases() as $type) {

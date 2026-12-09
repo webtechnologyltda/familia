@@ -7,7 +7,7 @@ use Spatie\Permission\Models\Role;
 
 it('publishes saved payment and contact details on both registration pages', function () {
     $organizer = User::factory()->create();
-    $organizer->assignRole(Role::create(['name' => 'Super Administrador']));
+    $organizer->assignRole(Role::findByName('Super Administrador'));
 
     $this->actingAs($organizer)->get('/admin')
         ->assertOk()->assertSee('href="'.route('welcome').'" aria-label="Ir para o site do acampamento"', false);

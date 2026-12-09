@@ -17,7 +17,7 @@ use Spatie\Permission\Models\Role;
 
 it('renders the financial dashboard, ledger and batch form with the panel theme', function () {
     $user = User::factory()->create();
-    $user->assignRole(Role::create(['name' => 'Super Administrador']));
+    $user->assignRole(Role::findByName('Super Administrador'));
     $this->actingAs($user);
     Livewire::withoutLazyLoading();
     $this->get('/admin/financeiro')->assertOk()->assertSeeText('Receitas em caixa')->assertSeeText('Agenda detalhada dos repasses');
@@ -27,7 +27,7 @@ it('renders the financial dashboard, ledger and batch form with the panel theme'
 
 it('posts a batch atomically with a shared identifier and separates cash from pending entries', function () {
     $user = User::factory()->create();
-    $user->assignRole(Role::create(['name' => 'Super Administrador']));
+    $user->assignRole(Role::findByName('Super Administrador'));
     $this->actingAs($user);
     $row = ['nome' => 'Transporte', 'valor' => '1.059,95', 'tipo' => TipoLacamento::Despesa->value, 'data' => today()->toDateString(), 'status' => StatusLacamento::Pago->value, 'forma_pagamento' => FormaPagamento::Pix->value];
     Livewire::test(BatchLancamentos::class)->fillForm(['lancamentos' => [
@@ -53,7 +53,7 @@ it('restricts the financial dashboard and batch operation', function () {
 
 it('keeps itemized totals and historical single-category launches in the same ledger', function () {
     $user = User::factory()->create();
-    $user->assignRole(Role::create(['name' => 'Super Administrador']));
+    $user->assignRole(Role::findByName('Super Administrador'));
     $this->actingAs($user);
     $category = CategoriaLancamento::factory()->create();
     $row = ['nome' => 'Mercado', 'tipo' => TipoLacamento::Despesa->value, 'data' => today()->toDateString(), 'status' => StatusLacamento::Pago->value, 'forma_pagamento' => FormaPagamento::Pix->value];
@@ -83,7 +83,7 @@ it('serves only attachments listed on a launch to an authorized panel user', fun
     $url = route('financeiro.comprovante', [$entry, 0]);
     $user = User::factory()->create();
     $this->actingAs($user)->get($url)->assertForbidden();
-    $user->assignRole(Role::create(['name' => 'Super Administrador']));
+    $user->assignRole(Role::findByName('Super Administrador'));
     $this->get($url)->assertDownload('recibo.pdf');
     $this->get(route('financeiro.comprovante', [$entry, 1]))->assertNotFound();
 });

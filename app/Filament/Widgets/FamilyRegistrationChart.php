@@ -60,6 +60,8 @@ class FamilyRegistrationChart extends ApexChartWidget
 
     protected function getOptions(): array
     {
+        abort_unless(static::canView() && ($this->metric !== 'checkins' || auth()->user()?->can('widget_family_checkins')), 403);
+
         $data = app(FamilyDashboardData::class);
         $options = [
             'chart' => ['type' => 'bar', 'height' => 310, 'fontFamily' => 'DM Sans, sans-serif', 'toolbar' => ['show' => false]],

@@ -15,7 +15,7 @@ it('disables team registrations and administration and restores the existing set
     $group = GrupoEquipeTrabalho::factory()->create();
     $link = app(RegistrationAccessGuard::class)->accessUrl('equipe_trabalho');
     $organizer = User::factory()->create();
-    $organizer->assignRole(Role::create(['name' => 'Super Administrador']));
+    $organizer->assignRole(Role::findByName('Super Administrador'));
     $this->actingAs($organizer);
 
     $settings = app(GeneralSettings::class);
