@@ -27,7 +27,6 @@ if (code) {
     copy.addEventListener('click', async () => {
         try {
             await navigator.clipboard.writeText(code.value);
-            copy.textContent = 'Código copiado ✓';
             feedback.textContent = 'Código Pix copiado.';
         } catch {
             selectCode();
