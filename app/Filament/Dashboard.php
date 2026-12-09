@@ -30,6 +30,9 @@ class Dashboard extends FilamentDashboard
         $widgets = [VlvFormDataChart::class, InscriptionsByCityChart::class];
 
         foreach (array_keys(FamilyRegistrationChart::HEADINGS) as $metric) {
+            if ($metric === 'checkins' && ! auth()->user()?->can('widget_family_checkins')) {
+                continue;
+            }
             $widgets[] = FamilyRegistrationChart::make(['metric' => $metric]);
         }
 
@@ -40,7 +43,7 @@ class Dashboard extends FilamentDashboard
 
     protected function getViewData(): array
     {
-        if (! CampistaResource::canViewAny()) {
+        if (! CampistaResource::canViewAny() || ! auth()->user()?->can('widget_family_registration_summary')) {
             return ['showRegistrations' => false];
         }
 

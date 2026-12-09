@@ -23,7 +23,7 @@
                     @endforeach
                 </div>
             </section>
-            {{ $this->content }}
         @endif
+        {{ $this->content }}
     </div>
 </x-filament-panels::page>

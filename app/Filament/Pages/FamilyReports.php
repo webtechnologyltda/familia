@@ -101,11 +101,13 @@ class FamilyReports extends Page
     {
         $user = auth()->user();
 
-        return $user && collect(FamilyReportType::cases())->contains(fn ($type) => $type->canBeAccessedBy($user));
+        return $user && $user->can('page_family_reports')
+            && collect(FamilyReportType::cases())->contains(fn ($type) => $type->canBeAccessedBy($user));
     }
 
     private function selectedType(): FamilyReportType
     {
+        abort_unless(auth()->user()->can('page_family_reports'), 403);
         $type = FamilyReportType::tryFrom($this->report);
         abort_unless($type?->canBeAccessedBy(auth()->user()), 403);
 

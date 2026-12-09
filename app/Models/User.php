@@ -105,6 +105,6 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, Auditable
 
     public function isSuperAdmin()
     {
-        return $this->roles->contains('id', RoleEnum::SuperAdministrador->value);
+        return $this->hasRole(RoleEnum::SuperAdministrador->getLabel());
     }
 }

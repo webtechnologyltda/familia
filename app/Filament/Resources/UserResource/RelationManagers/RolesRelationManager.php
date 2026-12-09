@@ -47,7 +47,7 @@ class RolesRelationManager extends RelationManager
             ->actions([
                 DetachAction::make()->databaseTransaction()
                     ->after(fn (Role $record) => Audit::recordEvent($this->getOwnerRecord(), 'detach', ['roles' => [$record->name]]))
-                    ->hidden(fn ($record) => ($record->id === RoleEnum::Financeiro->value
+                    ->hidden(fn ($record) => ($record->name === RoleEnum::Financeiro->getLabel()
                         && ($record->user_id === auth()->user()->id || $record->user_id === 1))),
             ])
             ->bulkActions([])

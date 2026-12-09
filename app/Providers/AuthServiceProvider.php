@@ -28,7 +28,7 @@ class AuthServiceProvider extends ServiceProvider
         Gate::before(fn (User $user, string $ability) => ! in_array($ability, ['create', 'update', 'delete', 'deleteAny', 'restore', 'forceDelete'], true) && $user->hasRole('Super Administrador') ? true : null);
 
         Gate::define('viewPulse', function (User $user) {
-            return $user->hasRole(RoleEnum::SuperAdministrador->value);
+            return $user->hasRole(RoleEnum::SuperAdministrador->getLabel());
         });
 
         Gate::define('audit', function (User $user) {

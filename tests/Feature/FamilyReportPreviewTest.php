@@ -12,7 +12,7 @@ use Spatie\Permission\Models\Role;
 it('applies tribe and pending attendance to both the preview and the queued document', function (bool $multiple) {
     Storage::fake('local');
     $user = User::factory()->create();
-    $user->assignRole(Role::create(['name' => 'Super Administrador']));
+    $user->assignRole(Role::findByName('Super Administrador'));
     $tribe = Tribo::create(['cor' => 'Verde']);
     Campista::create(['nome' => 'Família selecionada', 'tribo_id' => $tribe->id, 'presenca' => false]);
     Campista::create(['nome' => 'Família presente', 'tribo_id' => $tribe->id, 'presenca' => true]);
@@ -37,6 +37,6 @@ it('applies tribe and pending attendance to both the preview and the queued docu
 it('requires additional permission to open a health or financial preview directly', function (FamilyReportType $type) {
     $user = User::factory()->create();
     $user->assignRole(Role::create(['name' => 'Coordenação']));
-    $user->givePermissionTo(Permission::create(['name' => 'export_campista']));
+    $user->givePermissionTo(Permission::findByName('export_campista'));
     $this->actingAs($user)->get(route('admin.reports.preview', $type))->assertForbidden();
 })->with([FamilyReportType::Health, FamilyReportType::Accountability]);

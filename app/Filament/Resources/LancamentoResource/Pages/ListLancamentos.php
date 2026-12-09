@@ -31,7 +31,7 @@ class ListLancamentos extends ListRecords
             Actions\CreateAction::make(),
             Actions\Action::make('ratear')
                 ->label('Receber por inscrição')
-                ->authorize(fn () => auth()->user()->can('update_lancamento'))
+                ->authorize(['update_lancamento', 'allocate_family_payment'])
                 ->schema([
                     Select::make('forma')->label('Forma de pagamento')->options([1 => 'Pix', 2 => 'Dinheiro', 3 => 'Cartão'])->live()->required(),
                     TextInput::make('parcelas')->label('Parcelas no cartão')->integer()->minValue(1)
