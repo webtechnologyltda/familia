@@ -526,7 +526,58 @@
     border-radius: .75rem;
     background: #294e42 url('/img/familia-padrao.svg') center / cover no-repeat;
 }
-.family-sheet-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.family-sheet-photo-trigger { position: absolute; inset: 0; cursor: zoom-in; }
+.family-sheet-photo-trigger:focus-visible { outline: 2px solid white; outline-offset: -4px; }
+.family-sheet-photo-trigger img { width: 100%; height: 100%; object-fit: cover; }
+.family-sheet-photo-dialog {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 4.5rem 1.25rem 1.25rem;
+    background: transparent;
+}
+.family-sheet-photo-dialog[open] { display: grid; place-items: center; }
+.family-sheet-photo-dialog form { display: contents; }
+.family-sheet-photo-dialog::backdrop {
+    background: rgb(0 0 0 / .85);
+    animation: family-photo-fade-in .25s ease-out both;
+}
+.family-sheet-photo-close {
+    position: fixed;
+    z-index: 1;
+    top: max(1rem, env(safe-area-inset-top));
+    right: max(1rem, env(safe-area-inset-right));
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 50%;
+    background: rgb(255 255 255 / .16);
+    color: white;
+    cursor: pointer;
+}
+.family-sheet-photo-close:hover { background: rgb(255 255 255 / .28); }
+.family-sheet-photo-close:focus-visible { outline: 2px solid white; outline-offset: 3px; }
+.family-sheet-photo-close svg { width: 1.5rem; height: 1.5rem; }
+.family-sheet-photo-dialog img {
+    width: auto;
+    height: auto;
+    max-height: calc(100dvh - 5.75rem);
+    object-fit: contain;
+    animation: family-photo-zoom-in .3s ease-out both;
+}
+@keyframes family-photo-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes family-photo-zoom-in {
+    from { opacity: 0; transform: scale(.96); }
+    to { opacity: 1; transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .family-sheet-photo-dialog::backdrop, .family-sheet-photo-dialog img { animation: none; }
+}
 .family-sheet-layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(16rem, 1fr); gap: 1.25rem; align-items: start; }
 .family-sheet-members, .family-sheet-aside { display: grid; gap: .9rem; }
 .family-sheet h3 { font: 700 1.45rem/1.2 var(--display); letter-spacing: -.035em; }

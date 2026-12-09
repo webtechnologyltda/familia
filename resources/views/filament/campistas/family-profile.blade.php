@@ -19,9 +19,19 @@
 @endphp
 <article class="family-sheet">
     <header class="family-sheet-hero">
-        <div class="family-sheet-photo">
+        <div class="family-sheet-photo" x-data>
             @if ($photo)
-                <img src="{{ $photo }}" alt="Foto da família {{ $family->nome }}" x-on:error="$el.hidden = true">
+                <button type="button" class="family-sheet-photo-trigger" aria-label="Ampliar foto da família" aria-haspopup="dialog" x-on:click="$refs.enlargedPhoto.showModal()">
+                    <img src="{{ $photo }}" alt="" x-on:error="$el.parentElement.hidden = true">
+                </button>
+                <dialog class="family-sheet-photo-dialog" x-ref="enlargedPhoto" aria-label="Foto da família {{ $family->nome }}">
+                    <form method="dialog">
+                        <button type="submit" class="family-sheet-photo-close" aria-label="Fechar foto" autofocus>
+                            <x-heroicon-o-x-mark />
+                        </button>
+                    </form>
+                    <img src="{{ $photo }}" alt="Foto da família {{ $family->nome }}" loading="lazy">
+                </dialog>
             @endif
         </div>
         <div>
