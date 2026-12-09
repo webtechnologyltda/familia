@@ -36,7 +36,10 @@ it('updates one family member in the editor and shows both members on the regist
 
     $this->get("/admin/campistas/{$family->id}")->assertOk()
         ->assertSeeText('Ana Lima')->assertSeeText('34 anos')->assertSeeText('Luís Lima')
-        ->assertSeeText('9 anos')->assertSeeText('Rua das Flores')->assertSeeText('Editar inscrição');
+        ->assertSeeText('9 anos')->assertSeeText('Rua das Flores')->assertSeeText('Editar inscrição')
+        ->assertSee('aria-label="Ampliar foto da família"', false)
+        ->assertSee('<dialog class="family-sheet-photo-dialog"', false)
+        ->assertSee(Storage::disk('public')->url($photo));
 });
 
 it('assigns, changes and clears the tribe directly on a family row', function () {
