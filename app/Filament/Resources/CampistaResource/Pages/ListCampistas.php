@@ -25,22 +25,28 @@ class ListCampistas extends ListRecords
 
     public function getTabs(): array
     {
+        $counts = Campista::query()
+            ->toBase()
+            ->selectRaw('status, count(*) as total')
+            ->groupBy('status')
+            ->pluck('total', 'status');
+
         return [
             'Todas' => Tab::make()
                 ->icon('heroicon-o-document-text')
-                ->badge(Campista::count()),
+                ->badge($counts->sum()),
             'Lista de espera' => Tab::make()->modifyQueryUsing(fn (Builder $query) => $query->where('status', StatusInscricao::Espera)),
             StatusInscricao::Pendente->name => Tab::make()
                 ->icon(StatusInscricao::Pendente->getIcon())
-                ->badge(Campista::where('status', StatusInscricao::Pendente)->count())
+                ->badge($counts->get(StatusInscricao::Pendente->value, 0))
                 ->modifyQueryUsing(fn (Builder $query) => $query->where('status', StatusInscricao::Pendente)),
             StatusInscricao::Pago->name => Tab::make()
                 ->icon(StatusInscricao::Pago->getIcon())
-                ->badge(Campista::where('status', StatusInscricao::Pago)->count())
+                ->badge($counts->get(StatusInscricao::Pago->value, 0))
                 ->modifyQueryUsing(fn (Builder $query) => $query->where('status', StatusInscricao::Pago)),
             StatusInscricao::Cancelado->name => Tab::make()
                 ->icon(StatusInscricao::Cancelado->getIcon())
-                ->badge(Campista::where('status', StatusInscricao::Cancelado)->count())
+                ->badge($counts->get(StatusInscricao::Cancelado->value, 0))
                 ->modifyQueryUsing(fn (Builder $query) => $query->where('status', StatusInscricao::Cancelado)),
         ];
     }

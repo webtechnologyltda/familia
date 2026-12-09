@@ -34,6 +34,7 @@ abstract class CampistaTable
             TextColumn::make('status')->badge(),
             SelectColumn::make('tribo_id')
                 ->label('Tribo')
+                ->default('')
                 ->options(fn (): array => TribeColor::options())
                 ->rememberOptions()
                 ->native(false)
