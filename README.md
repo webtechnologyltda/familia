@@ -17,7 +17,7 @@ lerd artisan storage:link
 lerd artisan boost:update --no-discover
 ```
 
-Para o primeiro acesso, crie o usuário local com `lerd artisan make:filament-user` e conceda o perfil com `lerd artisan familia:administrador email-do-organizador`. O seeder instala as permissões. Cada instalação define as próprias credenciais.
+Para o primeiro acesso em uma instalação vazia, abra `/admin/login` e cadastre o primeiro Super Administrador. O formulário define as credenciais da conta e fica indisponível após a conclusão. Crie as próximas contas em **Usuários**, dentro do painel. O comando `php artisan familia:administrador email-do-organizador` concede o perfil a uma conta existente quando necessário.
 
 Durante o deploy em produção, execute:
 
