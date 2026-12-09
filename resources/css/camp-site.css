@@ -116,6 +116,7 @@
 .payment-details p { margin-block: 1rem; }
 .payment-toggle { display: none; }
 .payment-actions { display: flex; flex-wrap: wrap; gap: .65rem; margin: 1.2rem 0; }
+.payment-actions [data-copy-pix] { white-space: nowrap; }
 .camp-secondary { color: var(--pine); background: transparent; border-color: currentColor; }
 .camp-secondary.solid { background: var(--pine); color: white; }
 .camp-qr { max-width: 100%; height: auto!important; margin: 1rem auto; }
