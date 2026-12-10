@@ -3,6 +3,7 @@
 namespace App\Support\Reports;
 
 use App\Models\Campista;
+use App\Models\Lancamento;
 use App\Models\User;
 
 enum FamilyReportType: string
@@ -55,5 +56,39 @@ enum FamilyReportType: string
         return ($user->can('export', Campista::class) || $user->can($this->permission()))
             && ($this !== self::Health || $user->can('report_health'))
             && (! in_array($this, [self::Closure, self::Payments, self::Debts, self::Accountability], true) || $user->can('view_any_lancamento'));
+    }
+
+    public function canBeExportedBy(User $user): bool
+    {
+        return $this->canBeAccessedBy($user) && (! $this->acceptsFamilyFilters() || $user->canExportRegistrations());
+    }
+
+    public function requiresPaymentExportConsent(): bool
+    {
+        return in_array($this, [self::Payments, self::Debts], true);
+    }
+
+    public function exportOptionsAreAllowed(User $user, array $filters): bool
+    {
+        $includeHealth = self::includes($filters, 'include_health');
+        $includePayments = self::includes($filters, 'include_payments');
+
+        return $this->canBeExportedBy($user)
+            && (! $includeHealth || $user->can('report_health'))
+            && (! $includePayments || $user->can('viewAny', Lancamento::class))
+            && ($this !== self::Health || $includeHealth)
+            && (! $this->requiresPaymentExportConsent() || $includePayments);
+    }
+
+    public function storedExportIsAllowed(User $user, array $filters): bool
+    {
+        // Older general exports displayed registration status, which can reveal payment.
+        return $this->exportOptionsAreAllowed($user, $filters)
+            && ($this !== self::Families || (array_key_exists('include_health', $filters) && array_key_exists('include_payments', $filters)));
+    }
+
+    public static function includes(array $filters, string $option): bool
+    {
+        return in_array($filters[$option] ?? false, [true, 1, '1'], true);
     }
 }

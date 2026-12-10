@@ -19,6 +19,7 @@ it('publishes saved payment and contact details on both registration pages', fun
             'telefone_atendente' => '(47) 90000-1234',
             'valor_acampamento' => '180,50',
             'valor_acampamento_infantil' => '90,75',
+            'idade_maxima_valor_infantil' => 8,
             'valor_equipe_interna' => '70,00',
             'valor_equipe_externa' => '95,00',
         ])->call('save')->assertHasNoFormErrors();
@@ -30,7 +31,7 @@ it('publishes saved payment and contact details on both registration pages', fun
             ->assertSee('https://wa.me/5547900001234');
         if ($route === 'campista') {
             $page->assertSeeText('180,50')->assertSeeText('90,75')
-                ->assertSeeText('até 10 anos')->assertSeeText('a partir de 11 anos');
+                ->assertSeeText('até 8 anos')->assertSeeText('a partir de 9 anos');
         } else {
             $page->assertSeeText('70,00')->assertSeeText('95,00');
         }

@@ -3,6 +3,8 @@
 namespace App\Filament\Resources\GrupoEquipeTrabalhos\RelationManagers;
 
 use App\Filament\Resources\EquipeTrabalhoResource;
+use App\Models\EquipeTrabalho;
+use App\Support\FamilyRegistration;
 use Filament\Actions\AssociateAction;
 use Filament\Forms\Components\Select;
 use Filament\Resources\RelationManagers\RelationManager;
@@ -39,7 +41,18 @@ class EquipeTrabalhosRelationManager extends RelationManager
                     ->modalSubmitActionLabel('Vincular')
                     ->recordSelectSearchColumns(['nome', 'descricao'])
                     ->recordSelect(fn (Select $select): Select => $select
-                        ->placeholder('Selecione uma inscrição')),
+                        ->placeholder('Selecione uma inscrição'))
+                    ->using(function (EquipeTrabalho $record): bool {
+                        $data = ['grupo_equipe_trabalho_id' => $this->getOwnerRecord()->getKey()];
+
+                        if (empty($record->form_data['familiares'])) {
+                            return $record->update($data);
+                        }
+
+                        FamilyRegistration::save($record, $data);
+
+                        return true;
+                    }),
             ]);
     }
 }

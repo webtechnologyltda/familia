@@ -14,6 +14,9 @@ class CancelFamilyRegistration
 {
     public static function execute(Campista $family, ?string $reason, bool $refund): void
     {
+        $user = auth()->user();
+        abort_if($refund && (! $user?->canManagePayments() || ! $user->can('refund_family_registration')), 403);
+
         DB::transaction(function () use ($family, $reason, $refund) {
             $family = FamilyRegistration::save($family, ['status' => StatusInscricao::Cancelado, 'observacoes' => $reason, 'presenca' => false]);
             if (! $refund) {

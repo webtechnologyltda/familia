@@ -1,0 +1,32 @@
+{
+  "$schema": "https://larecipe.saleem.dev/schemas/3.x/navigation.json",
+  "groups": [
+    {
+      "group": "Início",
+      "pages": ["index", "painel"]
+    },
+    {
+      "group": "Financeiro",
+      "pages": [
+        "financeiro",
+        "financeiro-lancamentos",
+        "financeiro-pagamentos",
+        "financeiro-categorias",
+        "financeiro-cartoes",
+        "financeiro-relatorios"
+      ]
+    },
+    {
+      "group": "Gestão do acampamento",
+      "pages": ["inscricoes", "equipe", "tribos", "relatorios"]
+    },
+    {
+      "group": "Administração",
+      "pages": ["configuracoes", "acesso", "auditoria", "erros"]
+    },
+    {
+      "group": "Site de inscrições",
+      "pages": ["site"]
+    }
+  ]
+}

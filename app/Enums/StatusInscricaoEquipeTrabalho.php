@@ -26,9 +26,9 @@ enum StatusInscricaoEquipeTrabalho: int implements HasColor, HasIcon, HasLabel
     public function getIcon(): ?string
     {
         return match ($this) {
-            self::Pendente => 'heroicon-o-document-text',
-            self::Aprovado => 'heroicon-o-document-text',
-            self::Cancelado => 'heroicon-o-document-text',
+            self::Pendente => 'heroicon-s-clock',
+            self::Aprovado => 'heroicon-s-check-circle',
+            self::Cancelado => 'heroicon-s-x-circle',
         };
     }
 

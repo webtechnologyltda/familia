@@ -1,7 +1,6 @@
 @php
     $title = $waiting ? 'Sua família está na lista de espera' : ($workTeam ? 'Recebemos sua inscrição para a equipe!' : 'Recebemos a inscrição da sua família!');
-    $phone = preg_replace('/\D/', '', $settings->telefone_atendente ?? '');
-    $whatsapp = strlen($phone) <= 11 ? '55'.$phone : $phone;
+    $whatsapp = \App\Support\Contact\WhatsApp::url($settings->telefone_atendente);
 @endphp
 <x-camp-public-page :title="$title" :show-banner="false" class="camp-confirmation">
     <section class="confirmation-hero">
@@ -45,7 +44,7 @@
                 <div><x-heroicon-o-chat-bubble-oval-left-ellipsis /><div>
                     <h3>Envie o comprovante</h3>
                     <p>Envie pelo WhatsApp. A equipe também pode orientar sobre outras formas de pagamento.</p>
-                    @if ($phone !== '')<a href="https://wa.me/{{ $whatsapp }}" target="_blank" rel="noopener">Falar com um atendente ↗</a>@endif
+                    @if ($whatsapp)<a href="{{ $whatsapp }}" target="_blank" rel="noopener noreferrer">Falar com um atendente ↗</a>@endif
                 </div></div>
                 <div><x-heroicon-o-document-text /><div>
                     <h3>Termo de responsabilidade</h3><p>Leve o termo assinado no dia do acampamento.</p>

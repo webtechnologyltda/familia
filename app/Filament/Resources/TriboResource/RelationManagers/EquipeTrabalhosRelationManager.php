@@ -5,11 +5,13 @@ namespace App\Filament\Resources\TriboResource\RelationManagers;
 use App\Filament\Resources\EquipeTrabalhoResource;
 use App\Models\EquipeTrabalho;
 use App\Models\Tribo;
+use App\Filament\Tables\Columns\RegistrationPhonesColumn;
 use Filament\Actions\Action;
 use Filament\Actions\AssociateAction;
 use Filament\Actions\DissociateAction;
 use Filament\Forms\Components\Select;
 use Filament\Resources\RelationManagers\RelationManager;
+use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
@@ -76,13 +78,12 @@ class EquipeTrabalhosRelationManager extends RelationManager
                     ->searchable()
                     ->sortable(),
 
-                TextColumn::make('form_data.telefone_contato')
-                    ->label('Telefone')
+                RegistrationPhonesColumn::make('telefones')
                     ->visibleFrom('lg'),
 
-                TextColumn::make('status')
-                    ->badge()
+                IconColumn::make('status')
                     ->alignCenter()
+                    ->tooltip(fn ($state) => $state?->getLabel())
                     ->label('Status'),
 
             ])

@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\EquipeTrabalhoResource\Pages;
 
+use App\Filament\Actions\DeleteRegistrationAction;
+use App\Filament\Actions\ExportRegistrationData;
 use App\Filament\Resources\EquipeTrabalhoResource;
 use Filament\Actions\EditAction;
 use Filament\Resources\Pages\ViewRecord;
@@ -29,6 +31,8 @@ class ViewEquipeTrabalho extends ViewRecord
             EditAction::make()
                 ->label('Editar inscrição')
                 ->icon('heroicon-o-pencil-square'),
+            ExportRegistrationData::forRecord(),
+            DeleteRegistrationAction::make(),
         ];
     }
 }

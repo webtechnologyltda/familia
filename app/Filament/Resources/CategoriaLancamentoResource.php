@@ -6,6 +6,8 @@ use App\Enums\TipoLacamento;
 use App\Filament\Forms\Components\IconPicker;
 use App\Filament\Resources\CategoriaLancamentoResource\Pages;
 use App\Models\CategoriaLancamento;
+use App\Settings\GeneralSettings;
+use App\Support\Financeiro\BRL;
 use App\Support\IconCatalog;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
@@ -15,6 +17,7 @@ use App\Filament\Forms\Components\MoneyInput;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Forms\Components\ToggleButtons;
+use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
@@ -27,6 +30,7 @@ use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 class CategoriaLancamentoResource extends Resource
 {
@@ -84,9 +88,15 @@ class CategoriaLancamentoResource extends Resource
                             ->label('Valor padrão')
                             ->helperText('Use 0,00 para não preencher automaticamente o valor dos itens.')
                             ->centsBetween(0, 4294967295)->required()
-                            ->disabled(fn (?CategoriaLancamento $record): bool => $record?->isSystemDefault() ?? false)
-                            ->dehydrated(fn (?CategoriaLancamento $record): bool => ! ($record?->isSystemDefault() ?? false))
+                            ->hidden(fn (?CategoriaLancamento $record): bool => $record?->isSystemDefault() ?? false)
                             ->default(0),
+
+                        TextEntry::make('tarifas_configuradas')
+                            ->label('Valores por integrante')
+                            ->state(fn (?CategoriaLancamento $record): array => self::configuredPrices($record))
+                            ->listWithLineBreaks()
+                            ->helperText('Definidos nas Configurações Gerais.')
+                            ->visible(fn (?CategoriaLancamento $record): bool => $record?->isSystemDefault() ?? false),
 
                         Toggle::make('ativo')
                             ->label('Categoria ativa')
@@ -135,7 +145,7 @@ class CategoriaLancamentoResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn (\Illuminate\Database\Eloquent\Builder $query) => $query
+            ->modifyQueryUsing(fn (Builder $query) => $query
                 ->addSelect(['lancamentos_count' => \App\Models\Lancamento::query()
                     ->selectRaw('count(*)')
                     ->whereColumn('lancamentos.categoria_lancamento_id', 'categorias_lancamento.id')
@@ -160,8 +170,11 @@ class CategoriaLancamentoResource extends Resource
 
                 TextColumn::make('valor_padrao')
                     ->label('Valor padrão')
-                    ->money('BRL', divideBy: 100)
-                    ->sortable(),
+                    ->state(fn (CategoriaLancamento $record): array|string => $record->isSystemDefault()
+                        ? self::configuredPrices($record)
+                        : 'R$ '.BRL::format($record->valor_padrao))
+                    ->listWithLineBreaks()
+                    ->sortable(query: self::sortByDefaultPrice(...)),
 
                 TextColumn::make('lancamentos_count')
                     ->label('Lançamentos')
@@ -196,15 +209,49 @@ class CategoriaLancamentoResource extends Resource
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
-                    DeleteBulkAction::make(),
+                    DeleteBulkAction::make()->authorizeIndividualRecords('delete'),
                 ]),
             ])
             ->checkIfRecordIsSelectableUsing(
-                fn (CategoriaLancamento $record): bool => ! $record->isSystemDefault() && ! $record->lancamentos_count,
+                fn (CategoriaLancamento $record): bool => ! $record->isSystemDefault()
+                    && (auth()->user()?->isSuperAdmin() || ! $record->lancamentos_count),
             )
             ->emptyStateHeading('Nenhuma categoria cadastrada')
             ->emptyStateDescription('Crie categorias para classificar receitas, despesas e doações do acampamento.')
             ->emptyStateIcon('heroicon-o-tag');
+    }
+
+    /** @return list<string> */
+    private static function configuredPrices(?CategoriaLancamento $category): array
+    {
+        $settings = app(GeneralSettings::class);
+        $childMaxAge = $settings->idade_maxima_valor_infantil;
+
+        return match ($category?->system_key) {
+            CategoriaLancamento::SYSTEM_CATEGORY_INSCRICAO => [
+                "Até {$childMaxAge} anos · R$ ".BRL::format($settings->valor_acampamento_infantil),
+                'A partir de '.($childMaxAge + 1).' anos · R$ '.BRL::format($settings->valor_acampamento),
+            ],
+            CategoriaLancamento::SYSTEM_CATEGORY_CONTRIBUICAO_EQUIPE_TRABALHO => [
+                'Equipe interna · R$ '.BRL::format($settings->valor_equipe_interna),
+                'Equipe externa · R$ '.BRL::format($settings->valor_equipe_externa),
+            ],
+            default => [],
+        };
+    }
+
+    private static function sortByDefaultPrice(Builder $query, string $direction): Builder
+    {
+        $settings = app(GeneralSettings::class);
+        $order = $direction === 'desc' ? 'desc' : 'asc';
+
+        // Categories with two rates sort by the lowest displayed rate.
+        return $query->orderByRaw("case system_key when ? then ? when ? then ? else valor_padrao end {$order}", [
+            CategoriaLancamento::SYSTEM_CATEGORY_INSCRICAO,
+            min($settings->valor_acampamento_infantil, $settings->valor_acampamento),
+            CategoriaLancamento::SYSTEM_CATEGORY_CONTRIBUICAO_EQUIPE_TRABALHO,
+            min($settings->valor_equipe_interna, $settings->valor_equipe_externa),
+        ]);
     }
 
     #[\Override]

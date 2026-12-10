@@ -59,10 +59,29 @@ it('manages a custom profile and applies its selected reports', function () {
     expect($role->fresh()->permissions->pluck('name')->sort()->values()->all())->toBe(['legacy_grant', 'report_camisetas']);
     $this->actingAs($admin)->get('/admin/roles/'.$admin->roles->first()->id.'/edit')->assertForbidden();
     $this->get('/admin/roles/'.$role->id)->assertOk()->assertSeeText('legacy_grant');
-    expect($admin->can('delete', $role))->toBeFalse();
+    expect($admin->can('delete', $role))->toBeTrue()
+        ->and($admin->can('delete', $admin->roles->first()))->toBeFalse();
 
     Livewire::actingAs($admin)->test(EditRole::class, ['record' => $role->id])
         ->fillForm(['access' => []])->call('save')->assertHasNoFormErrors();
     expect($role->fresh()->permissions->pluck('name')->all())->toBe(['legacy_grant']);
     $this->actingAs($user)->get('/admin/relatorios/previa/camisetas')->assertForbidden();
+
+    Livewire::actingAs($admin)->test(EditRole::class, ['record' => $role->id])->callAction('delete')->assertRedirect();
+    expect($role->fresh())->toBeNull()
+        ->and($user->fresh()->roles)->toBeEmpty();
+});
+
+it('limits mobile shortcuts to permitted destinations and marks the current page', function () {
+    $health = User::factory()->create()->assignRole('Enfermaria');
+    $response = $this->actingAs($health)->get('/admin/campistas')->assertOk();
+
+    $document = new DOMDocument;
+    $document->loadHTML($response->getContent(), LIBXML_NOERROR | LIBXML_NOWARNING);
+    $xpath = new DOMXPath($document);
+    $navigation = '//nav[@aria-label="Navegação rápida"]';
+
+    expect($xpath->query($navigation.'//a[@href="'.url('/admin/campistas').'" and @aria-current="page"]')->length)->toBe(1)
+        ->and($xpath->query($navigation.'//a[@href="'.url('/admin/lancamentos').'"]')->length)->toBe(0)
+        ->and($xpath->query($navigation.'//button[@aria-controls="fi-main-sidebar"]')->length)->toBe(1);
 });

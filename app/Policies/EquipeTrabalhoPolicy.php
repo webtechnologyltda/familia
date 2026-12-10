@@ -47,7 +47,7 @@ class EquipeTrabalhoPolicy
      */
     public function delete(User $user, EquipeTrabalho $equipeTrabalho): bool
     {
-        return $user->can('delete_equipe::trabalho');
+        return $user->isSuperAdmin();
     }
 
     /**
@@ -108,6 +108,6 @@ class EquipeTrabalhoPolicy
 
     public function export(User $user): bool
     {
-        return $user->can('export_equipe_trabalho');
+        return $user->canExportRegistrations() && $user->can('export_equipe_trabalho');
     }
 }

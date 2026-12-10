@@ -2,8 +2,10 @@
 
 namespace App\Filament\Widgets;
 
-use App\Models\Campista;
+use App\Support\Dashboard\FamilyDashboardData;
+use Illuminate\Contracts\View\View;
 use Leandrocfe\FilamentApexCharts\Widgets\ApexChartWidget;
+use Livewire\Attributes\Computed;
 
 class InscriptionsByCityChart extends ApexChartWidget
 {
@@ -20,20 +22,34 @@ class InscriptionsByCityChart extends ApexChartWidget
         return auth()->user()?->can('view_any_campista') ?? false;
     }
 
+    #[Computed]
+    public function origins(): array
+    {
+        abort_unless(static::canView(), 403);
+
+        return app(FamilyDashboardData::class)->registrationOrigins();
+    }
+
+    public function render(): View
+    {
+        $origins = $this->origins;
+
+        return view('filament.widgets.registration-origins', [
+            'points' => array_values(array_filter($origins['cities'], fn (array $city): bool => $city['lat'] !== null && $city['lng'] !== null)),
+            'unmapped' => $origins['unmapped'],
+        ]);
+    }
+
     protected function getOptions(): array
     {
-        $totals = Campista::query()->select('form_data->cidade as city', 'form_data->estado as state')
-            ->selectRaw('count(*) as total')->groupBy('city', 'state')->get()
-            ->groupBy(function ($row): string {
-                $city = trim((string) $row->city);
-                $state = trim((string) $row->state);
-
-                return $city === '' ? 'Cidade não informada' : $city.($state === '' ? '' : ', '.mb_strtoupper($state));
-            })->map->sum('total')->sortDesc();
+        $cities = $this->origins['cities'];
 
         return [
-            'chart' => ['type' => 'bar', 'height' => max(310, 45 + $totals->count() * 32), 'fontFamily' => 'DM Sans, sans-serif', 'toolbar' => ['show' => false]],
-            'series' => [['name' => 'Famílias', 'data' => $totals->map(fn ($count, $city) => ['x' => $city, 'y' => (int) $count])->values()->all()]],
+            'chart' => ['type' => 'bar', 'height' => max(310, 45 + count($cities) * 32), 'fontFamily' => 'DM Sans, sans-serif', 'toolbar' => ['show' => false]],
+            'series' => [['name' => 'Famílias', 'data' => array_map(fn (array $city): array => [
+                'x' => $city['city'].($city['state'] === '' ? '' : ', '.$city['state']),
+                'y' => $city['total'],
+            ], $cities)]],
             'colors' => ['#32795e'],
             'plotOptions' => ['bar' => ['horizontal' => true, 'borderRadius' => 4, 'barHeight' => '58%', 'dataLabels' => ['position' => 'top']]],
             'dataLabels' => ['enabled' => true, 'textAnchor' => 'start', 'offsetX' => 5, 'style' => ['colors' => ['#173d32']]],

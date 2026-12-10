@@ -1,6 +1,7 @@
 <?php
 
 use App\Actions\Reports\ExportFamilyReportHtmlAction;
+use App\Http\Controllers\Admin\LedgerProofController;
 use App\Http\Controllers\Admin\ReportExportFileController;
 use App\Http\Controllers\FamilyInvitationController;
 use App\Settings\GeneralSettings;
@@ -19,8 +20,9 @@ $campistaRegistrationPage = function (Request $request, RegistrationAccessGuard 
     }
 
     $waiting = RegistrationConfirmation::waiting('familia');
+    $registrationStatus = $settings->campistaRegistrationStatus();
 
-    return response()->view('welcome', compact('settings', 'waiting'))->header('Cache-Control', 'private, no-store');
+    return response()->view('welcome', compact('settings', 'waiting', 'registrationStatus'))->header('Cache-Control', 'private, no-store');
 };
 
 $workTeamRegistrationPage = function (Request $request, RegistrationAccessGuard $accessGuard) {
@@ -116,7 +118,7 @@ Route::get('/inscricao-equipe-trabalho', $workTeamRegistrationPage)->name('inscr
 Route::get('/admin/relatorios/previa/{type}', function (Request $request, FamilyReportType $type, ExportFamilyReportHtmlAction $report) {
     abort_unless($request->user()->canAccessPanel(\Filament\Facades\Filament::getPanel('admin')), 403);
 
-    return response($report->output($type, $request->only(['tribo_id', 'presenca']), $request->user()))
+    return response($report->output($type, $request->only(['tribo_id', 'presenca']), $request->user(), linkPhones: true))
         ->header('Cache-Control', 'private, no-store');
 })->middleware('auth')->name('admin.reports.preview');
 
@@ -128,13 +130,8 @@ Route::middleware(['signed', 'throttle:30,1'])->group(function () {
     Route::post('/convite/{family}/{key}', [FamilyInvitationController::class, 'confirm']);
 });
 
-Route::get('/admin/financeiro/comprovantes/{lancamento}/{indice}', function (\App\Models\Lancamento $lancamento, int $indice) {
-    abort_unless(auth()->user()->canAccessPanel(\Filament\Facades\Filament::getPanel('admin')), 403);
-    \Illuminate\Support\Facades\Gate::authorize('view', $lancamento);
-    $file = ((array) $lancamento->comprovante)[$indice] ?? null;
-    abort_unless(is_string($file) && filled($file), 404);
-    $disk = \Illuminate\Support\Facades\Storage::disk(config('filament.default_filesystem_disk'));
-    abort_unless($disk->exists($file), 404);
+Route::get('/admin/financeiro/comprovantes/{lancamento}/{indice}', [LedgerProofController::class, 'download'])
+    ->whereNumber('indice')->middleware('auth')->name('financeiro.comprovante');
 
-    return $disk->download($file, null, ['Content-Type' => 'application/octet-stream']);
-})->whereNumber('indice')->middleware('auth')->name('financeiro.comprovante');
+Route::get('/admin/financeiro/comprovantes/{lancamento}/{indice}/visualizar', [LedgerProofController::class, 'preview'])
+    ->whereNumber('indice')->middleware('auth')->name('financeiro.comprovante.preview');

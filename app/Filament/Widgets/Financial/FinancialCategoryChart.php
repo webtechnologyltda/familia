@@ -3,6 +3,7 @@
 namespace App\Filament\Widgets\Financial;
 
 use App\Filament\Widgets\Financial\Concerns\UsesFinancialDashboardData;
+use App\Support\Financeiro\CategoryBadge;
 use Filament\Support\RawJs;
 use Leandrocfe\FilamentApexCharts\Widgets\ApexChartWidget;
 
@@ -24,7 +25,8 @@ class FinancialCategoryChart extends ApexChartWidget
     #[\Override]
     protected function getOptions(): array
     {
-        $data = $this->emptyChartData($this->financialData()->categoryTotals($this->pageFilters ?? []));
+        $data = $this->financialData()->categoryBreakdown($this->pageFilters ?? []);
+        $data = $data ?: [['label' => 'Sem dados', 'color' => null, 'amount' => 0]];
 
         return [
             'chart' => [
@@ -32,8 +34,8 @@ class FinancialCategoryChart extends ApexChartWidget
                 'height' => 320,
                 'toolbar' => ['show' => false],
             ],
-            'labels' => array_keys($data),
-            'series' => array_values($data),
+            'labels' => array_map(fn (array $category) => e($category['label']), $data),
+            'series' => array_column($data, 'amount'),
             'legend' => [
                 'position' => 'bottom',
                 'horizontalAlign' => 'center',
@@ -41,16 +43,7 @@ class FinancialCategoryChart extends ApexChartWidget
             'dataLabels' => [
                 'enabled' => true,
             ],
-            'colors' => [
-                '#8b5cf6',
-                '#8093b8',
-                '#32795e',
-                '#da8748',
-                '#b96965',
-                '#14b8a6',
-                '#eab308',
-                '#64748b',
-            ],
+            'colors' => array_map(fn (array $category) => CategoryBadge::color($category['color']), $data),
             'stroke' => [
                 'width' => 2,
             ],

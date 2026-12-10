@@ -5,6 +5,7 @@ namespace App\Filament\Resources\GrupoEquipeTrabalhos\Tables;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Actions\ForceDeleteAction;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
@@ -77,6 +78,7 @@ class GrupoEquipeTrabalhosTable
                 EditAction::make()
                     ->iconButton()
                     ->tooltip('Editar'),
+                ForceDeleteAction::make(),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

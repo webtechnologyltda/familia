@@ -12,6 +12,12 @@ Artisan::command('inspire', function () {
 
 Schedule::command('financeiro:conciliar-recebimentos-cartao')->daily()->withoutOverlapping();
 
+Schedule::command('horizon:snapshot')
+    ->everyFiveMinutes()
+    ->when(fn (): bool => config('queue.default') === 'redis')
+    ->onOneServer()
+    ->withoutOverlapping();
+
 Artisan::command('familia:administrador {email}', function (string $email) {
     $user = User::where('email', $email)->firstOrFail();
     $user->assignRole(Role::findOrCreate('Super Administrador', 'web'));

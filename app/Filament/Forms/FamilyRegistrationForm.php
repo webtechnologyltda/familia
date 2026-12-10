@@ -2,8 +2,10 @@
 
 namespace App\Filament\Forms;
 
+use App\Filament\Forms\Components\RegistrationCepInput;
 use App\Support\Campistas\FamilyMemberRole;
 use App\Support\Campistas\ParishCommunityLabels;
+use App\Support\Contact\WhatsApp;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\DatePicker;
@@ -21,20 +23,19 @@ use Filament\Schemas\Components\Wizard\Step;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Illuminate\Support\HtmlString;
-use JeffersonGoncalves\Filament\CepField\Forms\Components\CepInput;
 
 class FamilyRegistrationForm
 {
-    public static function fields(): array
+    public static function fields(bool $collectSex = false): array
     {
         return [
             Section::make('Família')->columnSpanFull()->columns(2)->schema(self::familyFields()),
-            self::members(),
+            self::members(collectSex: $collectSex),
             Section::make('Endereço')->columnSpanFull()->columns(2)->schema(self::addressFields()),
         ];
     }
 
-    public static function publicSteps(string $submitLabel): array
+    public static function publicSteps(string $submitLabel, bool $collectSex = false): array
     {
         return [
             Wizard::make([
@@ -42,7 +43,10 @@ class FamilyRegistrationForm
                     self::stepHeading('Dados da família'),
                     ...self::familyFields(public: true),
                 ]),
-                Step::make('Integrantes')->schema([self::stepHeading('Integrantes da família'), self::members(public: true)]),
+                Step::make('Integrantes')->schema([
+                    self::stepHeading('Integrantes da família'),
+                    self::members(public: true, collectSex: $collectSex),
+                ]),
                 Step::make('Endereço e termos')->columns(2)->schema([
                     self::stepHeading('Endereço e termos'),
                     ...self::addressFields(),
@@ -63,17 +67,52 @@ class FamilyRegistrationForm
 
     public static function familyFields(bool $public = false): array
     {
-        $name = TextInput::make('nome')->label('Sobrenome da família')->required()->maxLength(255);
+        [$name, $photo] = self::identityFields($public);
+
+        return $public
+            ? [$name->columnSpanFull(), ...self::contactFields(), ...self::participationFields(), $photo->columnSpanFull()->placeholder('Selecionar foto')]
+            : [$name, $photo, ...self::contactFields(), ...self::participationFields()];
+    }
+
+    public static function familyNameField(): TextInput
+    {
+        return TextInput::make('nome')->label('Sobrenome da família')->required()->maxLength(255);
+    }
+
+    private static function identityFields(bool $public = false): array
+    {
+        $name = self::familyNameField();
         $photo = FileUpload::make('avatar_url')->label('Foto da família')
             ->acceptedFileTypes($public ? ['image/jpeg', 'image/png', 'image/webp'] : ['image/*'])
             ->maxSize(4096)
             ->disk('public')->visibility('public')->directory('foto-formulario')->required();
-        $phones = [
-            BrazilianPhoneInput::make('form_data.telefone_contato')->label('Telefone de contato')->required(),
-            BrazilianPhoneInput::make('form_data.telefone_contato1')->label('Segundo telefone'),
-        ];
 
-        $participation = [
+        if ($public) {
+            $photo->rule('extensions:jpg,jpeg,png,webp')
+                ->helperText('Use JPG, JPEG, PNG ou WebP de até 4 MB.')
+                ->validationMessages([
+                    'mimetypes' => 'Envie uma foto em JPG, JPEG, PNG ou WebP.',
+                    'extensions' => 'Envie uma foto em JPG, JPEG, PNG ou WebP.',
+                ]);
+        }
+
+        return [$name, $photo];
+    }
+
+    public static function contactFields(): array
+    {
+        return [
+            BrazilianPhoneInput::make('form_data.telefone_contato')->label('Telefone de contato')->required()->hiddenOn('view'),
+            BrazilianPhoneInput::make('form_data.telefone_contato1')->label('Segundo telefone')->hiddenOn('view'),
+            View::make('filament.app.components.registration-phones')
+                ->visibleOn('view')
+                ->viewData(fn (Get $get): array => ['phones' => WhatsApp::registrationPhones((array) $get('form_data'))]),
+        ];
+    }
+
+    public static function participationFields(): array
+    {
+        return [
             Select::make('form_data.paroquia')->label('Paróquia da família')->options(ParishCommunityLabels::parishOptions())->live()
                 ->afterStateUpdated(function (Set $set): void {
                     $set('form_data.comunidade', null);
@@ -85,22 +124,9 @@ class FamilyRegistrationForm
             TextInput::make('form_data.outra_comunidade')->label('Nome da paróquia ou comunidade')->maxLength(255)
                 ->visible(fn (Get $get) => (string) $get('form_data.paroquia') === '2'),
         ];
-
-        if ($public) {
-            $photo->rule('extensions:jpg,jpeg,png,webp')
-                ->helperText('Use JPG, JPEG, PNG ou WebP de até 4 MB.')
-                ->validationMessages([
-                    'mimetypes' => 'Envie uma foto em JPG, JPEG, PNG ou WebP.',
-                    'extensions' => 'Envie uma foto em JPG, JPEG, PNG ou WebP.',
-                ]);
-
-            return [$name->columnSpanFull(), ...$phones, ...$participation, $photo->columnSpanFull()->placeholder('Selecionar foto')];
-        }
-
-        return [$name, $photo, ...$phones, ...$participation];
     }
 
-    public static function members(bool $public = false): Repeater
+    public static function members(bool $public = false, bool $collectSex = false): Repeater
     {
         $sizes = ['2', '4', '6', '8', '10', '12', '14', 'PP', 'P', 'M', 'G', 'GG', 'EG', 'X1'];
 
@@ -125,6 +151,10 @@ class FamilyRegistrationForm
                     ->required(),
                 Select::make('tamanho_camiseta')->label('Camiseta')->options(array_combine($sizes, $sizes) + ['O' => 'Outro'])->required()->live(),
                 TextInput::make('tamanho_camiseta_outro')->label('Outro tamanho')->visible(fn (Get $get) => $get('tamanho_camiseta') === 'O')->required(),
+                ...($collectSex ? [
+                    Select::make('sexo')->label('Sexo')->options(['M' => 'Masculino', 'F' => 'Feminino'])
+                        ->placeholder('Não informado'),
+                ] : []),
                 Grid::make(2)->columnSpanFull()->schema([
                     Radio::make('toma_remedio')->label('Precisa tomar algum medicamento durante o acampamento?')->boolean()->required()->live(),
                     Textarea::make('remedio')->label('Quais medicamentos e em quais horários?')->visible(fn (Get $get) => (bool) $get('toma_remedio'))->required(),
@@ -149,16 +179,7 @@ class FamilyRegistrationForm
     public static function addressFields(): array
     {
         return [
-            CepInput::make('form_data.cep')->label('CEP')->required()
-                ->setActionLabelHidden(true)->inlineSuffix()
-                ->extraAttributes(['class' => 'camp-cep-input'])
-                ->inputMode('numeric')->autocomplete('postal-code')
-                ->regex('/^\d{5}-\d{3}$/')->live(onBlur: true)
-                ->setStreetField('form_data.rua')
-                ->setNeighborhoodField('form_data.bairro')
-                ->setCityField('form_data.cidade')
-                ->setStateField('form_data.estado')
-                ->setErrorMessage('Endereço não encontrado. Confira o CEP ou preencha o endereço manualmente.'),
+            RegistrationCepInput::make('form_data.cep')->label('CEP')->required(),
             TextInput::make('form_data.rua')->label('Rua')->required(),
             TextInput::make('form_data.numero')->label('Número')->required(),
             TextInput::make('form_data.ponto_referencia')->label('Ponto de referência'),

@@ -2,75 +2,160 @@
 
 namespace App\Filament\Resources\LancamentoResource\Pages;
 
+use App\Enums\StatusLacamento;
+use App\Filament\Actions\DeleteLedgerEntry;
+use App\Filament\Resources\CampistaResource;
+use App\Filament\Resources\EquipeTrabalhoResource;
 use App\Filament\Resources\LancamentoResource;
+use App\Filament\Resources\RecebimentoCartaos\RecebimentoCartaoResource;
+use App\Models\Campista;
+use App\Models\EquipeTrabalho;
+use App\Models\Lancamento;
+use App\Models\RecebimentoCartao;
 use Filament\Actions\EditAction;
-use Filament\Infolists\Components\RepeatableEntry;
-use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Pages\ViewRecord;
-use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
-use Illuminate\Support\HtmlString;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class ViewLancamento extends ViewRecord
 {
-    use Concerns\HasLancamentoHelpAction;
-
     protected static string $resource = LancamentoResource::class;
+
+    public function getTitle(): string
+    {
+        return 'Detalhes do lançamento';
+    }
 
     protected function getHeaderActions(): array
     {
-        return [$this->lancamentoHelpAction(), EditAction::make()];
+        return [EditAction::make(), DeleteLedgerEntry::make()];
     }
 
     public function infolist(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make('Lançamento')->columns(3)->columnSpanFull()->schema([
-                TextEntry::make('nome')->label('Nome')->columnSpanFull(),
-                TextEntry::make('valor')->label('Valor')->money('BRL', divideBy: 100),
-                TextEntry::make('tipo')->badge(),
-                TextEntry::make('status')->badge(),
-                TextEntry::make('data')->date('d/m/Y'),
-                TextEntry::make('forma_pagamento')->label('Pagamento')->badge(),
-                TextEntry::make('categorias')->state(fn ($record) => $record->categoryNames())->label('Categoria')->placeholder('Sem categoria'),
-                TextEntry::make('comprador')->placeholder('—'),
-                TextEntry::make('quantidade_parcelas_cartao')->label('Parcelas no cartão')->placeholder('—'),
-                TextEntry::make('lote_pagamento')->label('Lote')->copyable()->placeholder('—'),
-                TextEntry::make('registration_id')->label('Inscrição vinculada')->visible(fn ($record) => filled($record->registration_id)),
-                TextEntry::make('cobranca_de')->label('Cobrança de origem')->visible(fn ($record) => filled($record->cobranca_de)),
-                TextEntry::make('estorno_de')->label('Estorno do lançamento')->visible(fn ($record) => filled($record->estorno_de)),
-                TextEntry::make('descricao')->label('Descrição')->columnSpanFull()->placeholder('—'),
-            ]),
-            Section::make('Itens do lançamento')->columnSpanFull()->visible(fn ($record) => $record->items->isNotEmpty())->schema([
-                RepeatableEntry::make('items')->hiddenLabel()->columns(3)->schema([
-                    TextEntry::make('nome')->label('Item'),
-                    TextEntry::make('categoria.nome')->label('Categoria')->placeholder('Sem categoria'),
-                    TextEntry::make('valor')->money('BRL', divideBy: 100),
-                ]),
-            ]),
-            Section::make('Repasses do cartão')->columnSpanFull()
-                ->visible(fn ($record) => \App\Filament\Resources\RecebimentoCartaos\RecebimentoCartaoResource::canViewAny() && $record->recebimentosCartao->isNotEmpty())
-                ->schema([
-                    RepeatableEntry::make('recebimentosCartao')->hiddenLabel()->columns(4)->schema([
-                        TextEntry::make('numero_repasse')->label('Repasse'),
-                        TextEntry::make('previsto_em')->label('Previsto em')->date('d/m/Y'),
-                        TextEntry::make('valor')->money('BRL', divideBy: 100),
-                        TextEntry::make('status')->badge(),
-                    ]),
-                ]),
-            Section::make('Comprovantes')->columnSpanFull()->visible(fn ($record) => filled($record->comprovante))->schema([
-                TextEntry::make('documentos')->hiddenLabel()->state(function ($record) {
-                    $links = [];
-                    foreach ((array) $record->comprovante as $index => $file) {
-                        if (is_string($file) && $file !== '') {
-                            $url = route('financeiro.comprovante', [$record, $index]);
-                            $links[] = '<a class="fi-link" href="'.e($url).'">Baixar comprovante '.(count($links) + 1).'</a>';
-                        }
-                    }
-
-                    return new HtmlString(implode('<br>', $links));
-                }),
-            ]),
+            View::make('filament.resources.lancamento-resource.receipt')
+                ->columnSpanFull()
+                ->viewData(fn (Lancamento $record): array => $this->receiptData($record)),
         ]);
+    }
+
+    private function receiptData(Lancamento $entry): array
+    {
+        $entry->loadMissing(['categoria', 'items.categoria', 'payments', 'paymentOrigin']);
+        $origin = $entry->paymentOrigin;
+        $refundOrigin = $entry->estorno_de
+            ? Lancamento::with('paymentOrigin')->find($entry->estorno_de)
+            : null;
+        $registrationEntry = collect([$entry, $origin, $refundOrigin, $refundOrigin?->paymentOrigin])
+            ->first(fn (?Lancamento $record): bool => $record?->registration_id !== null);
+        [$registration, $registrationUrl] = $this->linkedRegistration($registrationEntry);
+        $itemRegistrations = $this->itemRegistrations($entry, $origin, $refundOrigin);
+        $registrations = [];
+        if ($registration) {
+            $registrations[] = [
+                'record' => $registration,
+                'url' => $registrationUrl,
+                'photo' => $this->registrationPhotoUrl($registration->avatar_url),
+            ];
+        }
+        foreach ($itemRegistrations as $itemRegistration) {
+            if (! $itemRegistration['record']->is($registration)) {
+                $registrations[] = $itemRegistration;
+            }
+        }
+
+        $payments = $entry->payments;
+        if ($payments->isNotEmpty() && $entry->status === StatusLacamento::Pago && $entry->valor !== 0) {
+            $payments = $payments->concat([$entry]);
+        }
+
+        $cardReceipts = collect();
+        if (RecebimentoCartaoResource::canViewAny()) {
+            $entry->loadMissing(['recebimentosCartao', 'payments.recebimentosCartao']);
+            $cardReceipts = $entry->recebimentosCartao
+                ->concat($entry->payments->flatMap->recebimentosCartao)
+                ->filter(fn (RecebimentoCartao $receipt): bool => RecebimentoCartaoResource::canView($receipt))
+                ->sortBy('previsto_em');
+        }
+
+        $attachments = [];
+        foreach ((array) $entry->comprovante as $index => $file) {
+            if (is_int($index) && is_string($file) && filled($file)) {
+                $attachments[] = [
+                    'download' => route('financeiro.comprovante', [$entry, $index]),
+                    'preview' => route('financeiro.comprovante.preview', [$entry, $index]),
+                ];
+            }
+        }
+
+        return [
+            'entry' => $entry,
+            'origin' => $origin && LancamentoResource::canView($origin) ? $origin : null,
+            'refundOrigin' => $refundOrigin && LancamentoResource::canView($refundOrigin) ? $refundOrigin : null,
+            'payments' => $payments->sortBy(['data', 'id'])->values(),
+            'cardReceipts' => $cardReceipts,
+            'registrations' => $registrations,
+            'itemRegistrations' => $itemRegistrations,
+            'attachments' => $attachments,
+        ];
+    }
+
+    private function itemRegistrations(Lancamento $entry, ?Lancamento $origin, ?Lancamento $refundOrigin): array
+    {
+        if (! CampistaResource::canAccess()) {
+            return [];
+        }
+
+        $ids = $entry->items->pluck('campista_id')->filter();
+        if ($ids->isEmpty() && ($previous = $origin ?? $refundOrigin)) {
+            $ids = $previous->items->pluck('campista_id')->filter();
+        }
+        if ($ids->isEmpty()) {
+            return [];
+        }
+
+        return CampistaResource::getEloquentQuery()
+            ->findMany($ids->unique()->values())
+            ->filter(fn (Campista $family): bool => CampistaResource::canView($family))
+            ->mapWithKeys(fn (Campista $family) => [$family->getKey() => [
+                'record' => $family,
+                'url' => CampistaResource::getUrl('view', ['record' => $family]),
+                'photo' => $this->registrationPhotoUrl($family->avatar_url),
+            ]])->all();
+    }
+
+    /** @return array{Campista|EquipeTrabalho|null, string|null} */
+    private function linkedRegistration(?Lancamento $entry): array
+    {
+        $resource = match ($entry?->registration_type) {
+            (new Campista)->getMorphClass() => CampistaResource::class,
+            (new EquipeTrabalho)->getMorphClass() => EquipeTrabalhoResource::class,
+            default => null,
+        };
+
+        if ($resource === null || ! $resource::canAccess()) {
+            return [null, null];
+        }
+
+        $registration = $resource::getEloquentQuery()->find($entry->registration_id);
+        if (! $registration || ! $resource::canView($registration)) {
+            return [null, null];
+        }
+
+        return [$registration, $resource::getUrl('view', ['record' => $registration])];
+    }
+
+    private function registrationPhotoUrl(?string $photo): ?string
+    {
+        if (blank($photo)) {
+            return null;
+        }
+
+        return Str::startsWith($photo, ['https://', 'http://'])
+            ? $photo
+            : Storage::disk('public')->url($photo);
     }
 }

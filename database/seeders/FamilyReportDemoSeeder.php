@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Enums\FormaPagamento;
 use App\Enums\StatusInscricao;
+use App\Enums\StatusLacamento;
 use App\Jobs\SendNewRegistrationNotification;
 use App\Models\Campista;
 use App\Models\Lancamento;
@@ -65,15 +66,20 @@ class FamilyReportDemoSeeder extends Seeder
                 $data = [
                     'nome' => $surname,
                     'status' => $status === StatusInscricao::Pago ? StatusInscricao::Pendente : $status,
-                    'forma_pagamento' => FormaPagamento::NaoPago,
                     'form_data' => $this->familyData($faker, $surname),
                 ];
                 Date::withTestNow($date, function () use ($family, $data, $status, $tribes, $faker) {
                     $family = FamilyRegistration::save($family, $data);
                     if ($status === StatusInscricao::Pago && $family->status !== StatusInscricao::Espera) {
-                        FamilyRegistration::save($family, [
+                        $method = $faker->randomElement([FormaPagamento::Pix, FormaPagamento::Pix, FormaPagamento::Cartao, FormaPagamento::Dinheiro]);
+                        Lancamento::query()->where('registration_type', $family->getMorphClass())
+                            ->where('registration_id', $family->getKey())->sole()->update([
+                                'status' => StatusLacamento::Pago,
+                                'forma_pagamento' => $method,
+                            ]);
+                        $family->update([
                             'status' => StatusInscricao::Pago,
-                            'forma_pagamento' => $faker->randomElement([FormaPagamento::Pix, FormaPagamento::Pix, FormaPagamento::Cartao, FormaPagamento::Dinheiro]),
+                            'forma_pagamento' => $method,
                             'dia_pagamento' => today(),
                             'tribo_id' => $faker->randomElement($tribes->all()),
                             'presenca' => $faker->boolean(65),

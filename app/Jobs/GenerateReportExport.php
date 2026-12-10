@@ -5,6 +5,8 @@ namespace App\Jobs;
 use App\Actions\Reports\ExportFamilyReportHtmlAction;
 use App\Enums\ReportExportStatus;
 use App\Models\ReportExport;
+use App\Support\RegistrationExports\QueuedRegistrationExport;
+use App\Support\Reports\QueuedFinancialExport;
 use Filament\Actions\Action as NotificationAction;
 use Filament\Notifications\Notification as FilamentNotification;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -33,7 +35,7 @@ class GenerateReportExport implements ShouldQueue
     public function middleware(): array
     {
         return [
-            (new WithoutOverlapping('report-export-'.$this->reportExportId))->expireAfter(900),
+            (new WithoutOverlapping('report-export-'.$this->reportExportId))->dontRelease()->expireAfter(960),
         ];
     }
 
@@ -82,13 +84,13 @@ class GenerateReportExport implements ShouldQueue
                 throw new RuntimeException('Usuário do relatório não está mais disponível.');
             }
 
-            $this->updateProgress($export, 'Renderizando arquivo imprimível.', 70, 100);
+            $this->updateProgress($export, 'Gerando arquivo.', 70, 100);
 
-            $contents = $reportHtml->output(
-                type: $export->report_type,
-                filters: $export->filters,
-                user: $export->user,
-            );
+            $contents = match (true) {
+                $export->isRegistrationDocument() => QueuedRegistrationExport::render($export, $export->user, $reportHtml),
+                $export->isFinancialDocument() => QueuedFinancialExport::render($export->user, $export->filters),
+                default => $this->renderReport($export, $reportHtml),
+            };
 
             $this->updateProgress($export, 'Salvando arquivo gerado.', 95, 100);
 
@@ -123,13 +125,20 @@ class GenerateReportExport implements ShouldQueue
     {
         $export = ReportExport::query()->find($this->reportExportId);
 
-        if ($export !== null && $exception !== null) {
+        if ($export !== null) {
             if (! $export->isFailed()) {
-                $this->markAsFailed($export, $exception);
+                $this->markAsFailed($export, $exception ?? new RuntimeException('O processamento foi interrompido.'));
             }
 
-            $this->sendFailedNotification($export, $exception);
+            $this->sendFailedNotification($export);
         }
+    }
+
+    private function renderReport(ReportExport $export, ExportFamilyReportHtmlAction $reportHtml): string
+    {
+        abort_unless($export->report_type->storedExportIsAllowed($export->user, $export->filters), 403);
+
+        return $reportHtml->output($export->report_type, $export->filters, $export->user, canPrint: true);
     }
 
     private function updateProgress(ReportExport $export, string $message, int $current, int $total): void
@@ -145,8 +154,8 @@ class GenerateReportExport implements ShouldQueue
     {
         $export->forceFill([
             'status' => ReportExportStatus::Failed,
-            'error_message' => str($exception->getMessage())->limit(1000)->toString(),
-            'progress_message' => 'Falhou: '.str($exception->getMessage())->limit(240)->toString(),
+            'error_message' => 'Não foi possível concluir a exportação.',
+            'progress_message' => 'Falha ao gerar o arquivo.',
             'finished_at' => now(),
         ])->save();
 
@@ -165,24 +174,24 @@ class GenerateReportExport implements ShouldQueue
             return;
         }
 
+        $download = $export->requiresDownload();
         FilamentNotification::make()
-            ->title('Relatório pronto para abrir')
+            ->title($download ? 'Exportação concluída' : 'Relatório pronto para abrir')
             ->body($export->filename)
             ->success()
             ->actions([
                 NotificationAction::make('open')
-                    ->label('Abrir relatório')
+                    ->label($download ? 'Baixar arquivo' : 'Abrir relatório')
                     ->button()
                     ->url(route('admin.reports.exports.file', [
                         'reportExport' => $export,
-                        'inline' => '1',
-                    ]), shouldOpenInNewTab: true)
+                    ] + ($download ? [] : ['inline' => '1'])), shouldOpenInNewTab: ! $download)
                     ->markAsRead(),
             ])
             ->sendToDatabase($export->user, isEventDispatched: true);
     }
 
-    private function sendFailedNotification(ReportExport $export, Throwable $exception): void
+    private function sendFailedNotification(ReportExport $export): void
     {
         $export->loadMissing('user');
 
@@ -190,10 +199,10 @@ class GenerateReportExport implements ShouldQueue
             return;
         }
 
-        FilamentNotification::make()
-            ->title('Falha ao gerar relatório')
-            ->body(str($exception->getMessage())->limit(240)->toString())
+        $export->user->notifyNow(FilamentNotification::make()
+            ->title('Não foi possível concluir a exportação')
+            ->body('Peça a um superadministrador para verificar o motivo. Informe o protocolo nº '.$export->id.'.')
             ->danger()
-            ->sendToDatabase($export->user, isEventDispatched: true);
+            ->toDatabase());
     }
 }

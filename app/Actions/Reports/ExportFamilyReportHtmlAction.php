@@ -3,6 +3,7 @@
 namespace App\Actions\Reports;
 
 use App\Models\Campista;
+use App\Models\Lancamento;
 use App\Models\User;
 use App\Models\Tribo;
 use App\Settings\GeneralSettings;
@@ -34,7 +35,14 @@ class ExportFamilyReportHtmlAction
             'tribo_id' => ['nullable', 'array', 'list'],
             'tribo_id.*' => ['required', 'integer', 'min:1'],
             'presenca' => ['nullable', 'boolean'],
+            'include_health' => ['sometimes', 'boolean'],
+            'include_payments' => ['sometimes', 'boolean'],
         ])->validate();
+        $includeHealth = $type === FamilyReportType::Families && FamilyReportType::includes($filters, 'include_health');
+        $includePayments = $type === FamilyReportType::Families && FamilyReportType::includes($filters, 'include_payments');
+        abort_if($includeHealth && ! $user->can('report_health'), 403);
+        abort_if($includePayments && ! $user->can('viewAny', Lancamento::class), 403);
+
         $families = Campista::with('tribo')->orderBy('nome');
         $labels = [];
         if (! empty($filters['tribo_id'])) {
@@ -47,18 +55,31 @@ class ExportFamilyReportHtmlAction
             $labels[] = $filters['presenca'] ? 'Presença confirmada' : 'Presença pendente';
         }
 
+        $families = $families->get();
+        $charges = ($includePayments || $type->requiresPaymentExportConsent())
+            ? Lancamento::query()->with('payments')
+                ->where('registration_type', (new Campista)->getMorphClass())
+                ->whereIn('registration_id', $families->modelKeys())
+                ->get()->keyBy('registration_id')
+            : collect();
+
         return [
             'report' => $type->value,
-            'families' => $families->get(),
+            'families' => $families,
+            'charges' => $charges,
             'capacity' => app(GeneralSettings::class)->qtd_max_vagas,
             'filterLabels' => $labels,
-            'returnFilters' => $filters,
+            'returnFilters' => array_intersect_key($filters, array_flip(['tribo_id', 'presenca'])),
+            'includeHealth' => $includeHealth,
+            'includePayments' => $includePayments,
         ];
     }
 
-    public function output(FamilyReportType $type, array $filters, User $user): string
+    public function output(FamilyReportType $type, array $filters, User $user, ?bool $canPrint = null, bool $linkPhones = false): string
     {
-        return view('reports.print', ['title' => $type->label()] + $this->dataFor($type, $user, $filters))->render();
+        $canPrint ??= $type->canBeExportedBy($user) && $type !== FamilyReportType::Health && ! $type->requiresPaymentExportConsent();
+
+        return view('reports.print', ['title' => $type->label(), 'canPrint' => $canPrint, 'linkPhones' => $linkPhones] + $this->dataFor($type, $user, $filters))->render();
     }
 
     public function filenameFor(FamilyReportType $type, array $filters): string

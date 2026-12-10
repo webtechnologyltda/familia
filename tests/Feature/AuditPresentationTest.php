@@ -30,8 +30,11 @@ it('shows a family change in Portuguese without exposing protected historical da
 });
 
 it('formats financial and permission changes using the project labels', function () {
-    $rows = AuditValuePresenter::comparison([], ['valor' => 12590, 'forma_pagamento' => 1], Lancamento::class);
-    expect(array_column($rows, 'after'))->toBe(['R$ 125,90', 'Pix']);
+    $rows = AuditValuePresenter::comparison([], [
+        'valor' => 12590, 'forma_pagamento' => 1, 'nome' => 'Transporte', 'descricao' => 'Orçamento aprovado',
+    ], Lancamento::class);
+    expect(array_column($rows, 'after'))->toBe(['R$ 125,90', 'Pix', 'Transporte', 'Orçamento aprovado'])
+        ->and(array_column($rows, 'label'))->toBe(['Valor', 'Forma de pagamento', 'Descrição do lançamento', 'Observação']);
     $rows = AuditValuePresenter::comparison([], ['permissions' => ['report_tribos']], Role::class);
     expect($rows[0]['after'])->toContain('Relatórios · Quadrante por tribo');
 });

@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Enums\RoleEnum;
 use App\Models\Lancamento;
 use App\Models\User;
 use Illuminate\Auth\Access\HandlesAuthorization;
@@ -15,7 +16,7 @@ class LancamentoPolicy
      */
     public function viewAny(User $user): bool
     {
-        return $user->can('view_any_lancamento');
+        return $user->hasRole(RoleEnum::Administrador->getLabel(), 'web') || $user->can('view_any_lancamento');
     }
 
     /**
@@ -23,7 +24,7 @@ class LancamentoPolicy
      */
     public function view(User $user, Lancamento $lancamento): bool
     {
-        return $user->can('view_any_lancamento');
+        return $this->viewAny($user);
     }
 
     /**
@@ -31,7 +32,7 @@ class LancamentoPolicy
      */
     public function create(User $user): bool
     {
-        return $user->can('create_lancamento');
+        return $user->canManagePayments() && $user->can('create_lancamento');
     }
 
     /**
@@ -39,7 +40,18 @@ class LancamentoPolicy
      */
     public function update(User $user, Lancamento $lancamento): bool
     {
-        return $user->can('update_lancamento');
+        return $user->canManagePayments() && $user->can('update_lancamento');
+    }
+
+    public function registerPayment(User $user, Lancamento $lancamento): bool
+    {
+        return $this->update($user, $lancamento)
+            && (! $lancamento->registration_id || $user->can('allocate_family_payment'));
+    }
+
+    public function allocatePayment(User $user): bool
+    {
+        return $user->canManagePayments() && $user->can(['update_lancamento', 'allocate_family_payment']);
     }
 
     /**
@@ -47,7 +59,12 @@ class LancamentoPolicy
      */
     public function delete(User $user, Lancamento $lancamento): bool
     {
-        return $user->can('delete_lancamento');
+        return $user->isSuperAdmin() || ($user->canManagePayments() && $user->can('delete_lancamento')
+            && ! $lancamento->isLinkedCharge()
+            && ! Lancamento::query()
+                ->where('cobranca_de', $lancamento->getKey())
+                ->orWhere('estorno_de', $lancamento->getKey())
+                ->exists());
     }
 
     /**
@@ -55,7 +72,7 @@ class LancamentoPolicy
      */
     public function deleteAny(User $user): bool
     {
-        return $user->can('delete_any_lancamento');
+        return $user->canManagePayments() && $user->can('delete_any_lancamento');
     }
 
     /**

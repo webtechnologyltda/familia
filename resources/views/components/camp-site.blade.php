@@ -1,9 +1,13 @@
 @php
+    use App\Enums\LiberacaoInscricoesStatusEnum;
+
     $edition = config('acampamento.edicao');
     $siteName = 'Acampamento de Família';
     $canonical = $workTeam ? null : \App\Support\CampPublicUrls::registration(app(\App\Support\RegistrationAccessGuard::class), $settings);
     $description = 'Inscrições e informações para o '.$edition.' Acampamento de Família, em Navegantes, SC. Confira datas, valores e orientações para participar.';
     $pageTitle = $workTeam ? 'Inscrição da equipe de trabalho · '.$siteName : $edition.' '.$siteName;
+    $campistaRegistrationClosed = ! $workTeam && $registrationStatus !== LiberacaoInscricoesStatusEnum::LIBERADO;
+    $showRegistrationState = $campistaRegistrationClosed && ! isset($waiting);
 @endphp
 <!DOCTYPE html>
 <html lang="pt-BR" data-type="place">
@@ -22,6 +26,7 @@
     @vite(['resources/css/camp-site.css', 'resources/js/camp-site.js'])
 </head>
 <body class="camp-site">
+<x-impersonate::banner />
 @php($registrationId = $workTeam ? 'registration-work-group' : 'registration')
 @include('components.camp-art')
 @include('components.camp-header', ['navigationBase' => ''])
@@ -57,7 +62,10 @@
             <h1>{{ $edition }} Acampamento<br>de Família</h1>
             <p class="camp-date"><x-heroicon-o-calendar-days />{{ config('acampamento.datas') }}</p>
             <p class="camp-place"><x-heroicon-o-map-pin />Navegantes, SC</p>
-            <a class="camp-button" href="#formulario">{{ $workTeam ? 'Inscrever-se para trabalhar' : 'Inscrever minha família' }} <span aria-hidden="true">→</span></a>
+            <a class="camp-button" href="#formulario">
+                {{ $workTeam ? 'Inscrever-se para trabalhar' : ($campistaRegistrationClosed ? 'Ver situação das inscrições' : 'Inscrever minha família') }}
+                <span aria-hidden="true">→</span>
+            </a>
         </div>
         <svg class="hero-sun" viewBox="0 0 80 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2.4">
             <path d="M15 44a27 27 0 0 1 50 0"/>
@@ -81,7 +89,7 @@
             <div><p class="camp-kicker">{{ $edition }} Acampamento de Família</p><h2>Inscrição {{ $workTeam ? 'da equipe' : 'da família' }}</h2></div>
             @include('components.camp-landscape')
         </div></div>
-        <div class="camp-wrap camp-register-grid">
+        <div @class(['camp-wrap', 'camp-register-grid', 'camp-register-grid-unavailable' => $showRegistrationState])>
             <div class="camp-form">
                 @if (isset($waiting))
                     <div class="camp-notice">
@@ -91,13 +99,15 @@
                     </div>
                 @elseif ($workTeam)
                     @livewire('equipe-trabalho-form')
+                @elseif ($showRegistrationState)
+                    @include('components.camp-registration-unavailable')
                 @else
                     @livewire('campista-form')
                 @endif
             </div>
-            @unless ($waiting ?? false)
+            @if (! ($waiting ?? false) && ! $showRegistrationState)
                 @include('components.camp-payment')
-            @endunless
+            @endif
         </div>
     </section>
 </main>

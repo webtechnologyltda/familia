@@ -5,15 +5,22 @@ namespace App\Providers\Filament;
 use App\Filament\Auth\Login;
 use App\Filament\Auth\Register;
 use App\Filament\Dashboard;
+use App\Support\Manual\PanelManual;
+use AzGasim\FilamentUnsavedChangesModal\FilamentUnsavedChangesModalPlugin;
+use BezhanSalleh\FilamentExceptions\FilamentExceptionsPlugin;
+use Devonab\FilamentEasyFooter\EasyFooterPlugin;
+use Filament\Actions\Action;
 use Filament\Enums\ThemeMode;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
 use Filament\Navigation\NavigationGroup;
+use Filament\Navigation\NavigationItem;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
 use Filament\Support\Enums\Width;
+use Filament\Support\Icons\Heroicon;
 use Filament\View\PanelsRenderHook;
 use Illuminate\Foundation\Vite;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
@@ -22,21 +29,42 @@ use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\AuthenticateSession;
 use Illuminate\Session\Middleware\StartSession;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\HtmlString;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 use Filament\Forms\Components\FileUpload;
 use Jeffgreco13\FilamentBreezy\BreezyCore;
 use Leandrocfe\FilamentApexCharts\FilamentApexChartsPlugin;
+use MarcelWeidum\ExpirationNoticePlugin\ExpirationNoticePlugin;
 
 class AdminPanelProvider extends PanelProvider
 {
+    private const MONITORING_GROUP = 'Tecnologia e Monitoramento';
+
     public function panel(Panel $panel): Panel
     {
         return $panel
             ->default()
             ->id('admin')
             ->path('admin')
+            ->unsavedChangesAlerts()
+            ->plugin(FilamentUnsavedChangesModalPlugin::make())
+            ->plugin(ExpirationNoticePlugin::make())
             ->plugin(FilamentApexChartsPlugin::make())
+            ->plugin(
+                FilamentExceptionsPlugin::make()
+                    ->navigationGroup(self::MONITORING_GROUP)
+                    ->navigationLabel('Exceções')
+                    ->navigationIcon('heroicon-o-bug-ant')
+                    ->navigationSort(30)
+                    ->registerNavigation(fn (): bool => Gate::allows('viewMonitoring'))
+                    ->globallySearchable(false)
+            )
+            ->plugin(EasyFooterPlugin::make()->withSentence(new HtmlString(
+                '<span>Desenvolvido pela <a class="footer-developer-link" href="https://webtechnology.com.br">Web Technology</a></span>',
+            )))
             ->plugin(
                 BreezyCore::make()
                     ->myProfile(
@@ -68,8 +96,17 @@ class AdminPanelProvider extends PanelProvider
             ->login(Login::class)
             ->registration(Register::class)
             ->passwordReset()
+            ->userMenuItems([
+                Action::make('documentation')
+                    ->label('Documentação')
+                    ->icon(Heroicon::OutlinedBookOpen)
+                    ->url(fn (): string => PanelManual::url(), shouldOpenInNewTab: true),
+            ])
             ->renderHook(PanelsRenderHook::STYLES_AFTER, fn () => app(Vite::class)('resources/css/familia-panel.css'))
             ->renderHook(PanelsRenderHook::GLOBAL_SEARCH_BEFORE, fn () => view('filament.components.visit-site'))
+            ->renderHook(PanelsRenderHook::GLOBAL_SEARCH_AFTER, fn () => view('filament.components.manual-trigger'))
+            ->renderHook(PanelsRenderHook::LAYOUT_END, fn () => view('filament.components.mobile-navigation'))
+            ->renderHook(PanelsRenderHook::LAYOUT_END, fn () => view('filament.components.manual-drawer'))
             ->renderHook(PanelsRenderHook::TOPBAR_LOGO_AFTER, fn () => request()->routeIs('filament.admin.pages.dashboard') ? view('filament.components.dashboard-location') : view('filament.components.topbar-greeting'))
             ->colors([
                 'primary' => '#173d32',
@@ -91,7 +128,7 @@ class AdminPanelProvider extends PanelProvider
                     ->icon('heroicon-o-map'),
                 NavigationGroup::make()
                     ->label('Financeiro')
-                    ->icon('heroicon-o-wallet'),
+                    ->icon('heroicon-o-calculator'),
                 NavigationGroup::make()
                     ->label('Administrativo')
                     ->icon('heroicon-o-shield-check')
@@ -104,7 +141,15 @@ class AdminPanelProvider extends PanelProvider
                     ->label('Configurações')
                     ->icon('heroicon-o-cog-6-tooth')
                     ->collapsed(false),
-
+                NavigationGroup::make()
+                    ->label(self::MONITORING_GROUP)
+                    ->icon('heroicon-o-command-line')
+                    ->collapsed(),
+            ])
+            ->navigationItems([
+                $this->monitoringLink('Pulse', 'pulse', 'heroicon-o-chart-bar', 10),
+                $this->monitoringLink('Horizon', 'horizon.index', 'heroicon-o-queue-list', 20),
+                $this->monitoringLink('Logs da aplicação', 'log-viewer.index', 'heroicon-o-document-text', 40),
             ])
 //            ->topNavigation()
             ->maxContentWidth(Width::ScreenTwoExtraLarge)
@@ -139,5 +184,15 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->databaseNotifications()
             ->databaseNotificationsPolling('30s');
+    }
+
+    private function monitoringLink(string $label, string $route, string $icon, int $sort): NavigationItem
+    {
+        return NavigationItem::make($label)
+            ->group(self::MONITORING_GROUP)
+            ->icon($icon)
+            ->sort($sort)
+            ->visible(fn (): bool => Route::has($route) && Gate::allows('viewMonitoring'))
+            ->url(fn (): string => route($route), shouldOpenInNewTab: true);
     }
 }

@@ -103,6 +103,11 @@ class CategoriaLancamento extends Model implements Auditable
         ];
     }
 
+    public static function registrationCategoryId(): ?int
+    {
+        return self::query()->where('system_key', self::SYSTEM_CATEGORY_INSCRICAO)->value('id');
+    }
+
     public static function ensureSystemDefaults(): void
     {
         foreach (self::systemDefaults() as $systemKey => $attributes) {

@@ -3,11 +3,17 @@
 namespace App\Filament\Pages;
 
 use App\Actions\Reports\EnsureReportExportAction;
+use App\Models\Campista;
+use App\Models\Lancamento;
 use App\Models\Tribo;
+use App\Models\User;
+use App\Support\RegistrationExports\RegistrationExportData;
+use App\Support\Reports\ExportRequestNotification;
 use App\Support\Reports\FamilyReportType;
+use Filament\Actions\Action;
+use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\ToggleButtons;
-use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Schema;
 use Livewire\Attributes\Url;
@@ -114,16 +120,71 @@ class FamilyReports extends Page
         return $type;
     }
 
-    public function export(EnsureReportExportAction $action): void
+    public function generateReportAction(): Action
     {
-        $type = $this->selectedType();
-        $export = $action->execute(auth()->user(), $type, $this->filters($type));
-        if ($export->isReady()) {
-            $this->redirectRoute('admin.reports.exports.file', ['reportExport' => $export]);
+        return Action::make('generateReport')
+            ->label(fn (): string => $this->selectedType() === FamilyReportType::Families ? 'Exportar fichas em PDF' : 'Exportar relatório')
+            ->icon('heroicon-o-arrow-down-tray')
+            ->authorize(fn (): bool => $this->canExport($this->selectedType(), auth()->user()))
+            ->modalHeading(fn (): string => $this->selectedType() === FamilyReportType::Families ? 'Exportar fichas de inscrição' : 'Exportar relatório')
+            ->modalDescription('O arquivo será gerado em segundo plano. Acompanhe o resultado na caixa de notificações.')
+            ->modalSubmitActionLabel('Solicitar exportação')
+            ->schema(function (): array {
+                $type = $this->selectedType();
+                if ($type === FamilyReportType::Families) {
+                    return [
+                        Checkbox::make('include_health')->label('Incluir informações de saúde')->default(false)
+                            ->visible(fn (): bool => auth()->user()->can('report_health')),
+                        Checkbox::make('include_payments')->label('Incluir informações de pagamento')->default(false)
+                            ->visible(fn (): bool => auth()->user()->can('viewAny', Lancamento::class)),
+                    ];
+                }
+                if ($type === FamilyReportType::Health) {
+                    return [Checkbox::make('include_health')->label('Incluir informações de saúde')->default(false)->accepted()];
+                }
 
-            return;
+                return $type->requiresPaymentExportConsent()
+                    ? [Checkbox::make('include_payments')->label('Incluir informações de pagamento')->default(false)->accepted()]
+                    : [];
+            })
+            ->action(fn (array $data, EnsureReportExportAction $exporter) => $this->export($exporter, $data));
+    }
+
+    private function export(EnsureReportExportAction $action, array $data): void
+    {
+        $user = auth()->user();
+        $type = $this->selectedType();
+        abort_unless($this->canExport($type, $user), 403);
+
+        $export = $type === FamilyReportType::Families
+            ? $action->executeRegistration($user, 'pdf', $this->registrationColumns($user, $data), filters: $this->filters($type))
+            : $action->execute($user, $type, $this->filters($type) + $data, background: true);
+
+        ExportRequestNotification::send($export);
+    }
+
+    private function canExport(FamilyReportType $type, User $user): bool
+    {
+        return $type->canBeExportedBy($user)
+            && ($type !== FamilyReportType::Families || $user->can('export', Campista::class));
+    }
+
+    private function registrationColumns(User $user, array $data): array
+    {
+        $groups = RegistrationExportData::groups($user);
+        $sensitive = ($groups['Saúde'] ?? []) + ($groups['Pagamento'] ?? []);
+        $publicKeys = array_keys(array_diff_key(RegistrationExportData::columns($user), $sensitive));
+        $columns = array_intersect($user->registration_export_columns ?? [], $publicKeys)
+            ?: RegistrationExportData::defaults($user);
+
+        foreach (['include_health' => 'Saúde', 'include_payments' => 'Pagamento'] as $option => $group) {
+            if (FamilyReportType::includes($data, $option)) {
+                abort_unless(isset($groups[$group]), 403);
+                $columns = [...$columns, ...array_keys($groups[$group])];
+            }
         }
-        Notification::make()->title('Relatório na fila')->body('Você receberá uma notificação quando o arquivo estiver pronto.')->send();
+
+        return array_values($columns);
     }
 
     protected function getViewData(): array
@@ -141,6 +202,9 @@ class FamilyReports extends Page
             'reports' => $reports,
             'selected' => $selected,
             'filters' => $this->filters($selected),
+            'canPrintPreview' => $selected->canBeExportedBy(auth()->user())
+                && ! in_array($selected, [FamilyReportType::Families, FamilyReportType::Health], true)
+                && ! $selected->requiresPaymentExportConsent(),
         ];
     }
 }

@@ -32,6 +32,7 @@ final class AuditValuePresenter
     public static function comparison(array $oldValues, array $newValues, ?string $type = null): array
     {
         $redactor = app(SensitiveDataRedactor::class);
+        $type = class_basename($type ?? '');
         $before = self::fields($redactor->redact($oldValues));
         $after = self::fields($redactor->redact($newValues));
         $rows = [];
@@ -56,9 +57,13 @@ final class AuditValuePresenter
             $rows[] = [
                 'group' => $entry['group'],
                 'key' => $entry['key'],
-                'label' => AuditPresenter::label('fields', $entry['key']),
-                'before' => self::display($old, class_basename($type ?? '')),
-                'after' => self::display($new, class_basename($type ?? '')),
+                'label' => match ([$type, $entry['key']]) {
+                    ['Lancamento', 'nome'] => 'Descrição do lançamento',
+                    ['Lancamento', 'descricao'] => 'Observação',
+                    default => AuditPresenter::label('fields', $entry['key']),
+                },
+                'before' => self::display($old, $type),
+                'after' => self::display($new, $type),
             ];
         }
 

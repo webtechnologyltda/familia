@@ -48,10 +48,15 @@ class TribeColor
     {
         $label = $tribe?->cor ?: $emptyLabel;
         $color = self::forTribe($tribe);
+        $outline = self::isLight($color) ? 'stroke:#64748b;stroke-width:1;paint-order:stroke;' : '';
+        $flag = svg('heroicon-s-flag', '', [
+            'aria-hidden' => 'true',
+            'style' => "width:1rem;height:1rem;flex:none;color:{$color};{$outline}",
+        ])->toHtml();
 
         return new HtmlString(sprintf(
-            '<span style="display:inline-flex;align-items:center;gap:.4rem;"><span style="width:.72rem;height:.72rem;border-radius:999px;border:1px solid rgba(148,163,184,.45);background:%s;"></span><span>%s</span></span>',
-            e($color),
+            '<span style="display:inline-flex;align-items:center;gap:.4rem;">%s<span>%s</span></span>',
+            $flag,
             e($label),
         ));
     }

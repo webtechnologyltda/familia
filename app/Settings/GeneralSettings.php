@@ -5,6 +5,7 @@ namespace App\Settings;
 use App\Enums\CardDayCountingMode;
 use App\Enums\CardReceiptRule;
 use App\Enums\CardReconciliationMode;
+use App\Enums\LiberacaoInscricoesStatusEnum;
 use Spatie\LaravelSettings\Settings;
 
 class GeneralSettings extends Settings
@@ -24,6 +25,8 @@ class GeneralSettings extends Settings
     public int $valor_acampamento = 20000;
 
     public int $valor_acampamento_infantil = 10000;
+
+    public int $idade_maxima_valor_infantil = 10;
 
     public int $valor_equipe_interna = 8000;
 
@@ -62,6 +65,12 @@ class GeneralSettings extends Settings
     public string $codigo_acesso_inscricoes_equipe_trabalho = '';
 
     public string $redirecionamento_pagina_inicial_inscricoes = 'campistas';
+
+    public function campistaRegistrationStatus(): LiberacaoInscricoesStatusEnum
+    {
+        return LiberacaoInscricoesStatusEnum::tryFrom($this->liberacao_inscricoes_status)
+            ?? LiberacaoInscricoesStatusEnum::ENCERRADO;
+    }
 
     public static function group(): string
     {

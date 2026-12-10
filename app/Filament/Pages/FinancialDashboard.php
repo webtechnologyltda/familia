@@ -7,6 +7,7 @@ use App\Enums\CardReconciliationMode;
 use App\Enums\FormaPagamento;
 use App\Enums\StatusLacamento;
 use App\Enums\TipoLacamento;
+use App\Filament\Forms\EnumSelectOptions;
 use App\Filament\Resources\LancamentoResource;
 use App\Filament\Widgets\Financial\CardReceiptsForecastChart;
 use App\Filament\Widgets\Financial\CardReceivablesOverviewStats;
@@ -17,6 +18,7 @@ use App\Filament\Widgets\Financial\FinancialPaymentMethodChart;
 use App\Filament\Widgets\Financial\RecentFinancialEntriesTable;
 use App\Filament\Widgets\Financial\UpcomingCardReceiptsTable;
 use App\Models\CategoriaLancamento;
+use App\Support\Financeiro\CategoryBadge;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Pages\Dashboard as FilamentDashboard;
@@ -55,13 +57,11 @@ class FinancialDashboard extends FilamentDashboard
                 DatePicker::make('data_fim')
                     ->label('Fim')
                     ->native(false),
-                Select::make('status')
+                EnumSelectOptions::apply(Select::make('status'), StatusLacamento::class)
                     ->label('Status')
-                    ->native(false)
                     ->multiple()
-                    ->options(StatusLacamento::class)
-                    ->default([StatusLacamento::Pago->value])
-                    ->placeholder('Pagos'),
+                    ->default([StatusLacamento::Pago->value, StatusLacamento::Parcial->value])
+                    ->placeholder('Pagos e parciais'),
                 Select::make('tipo')
                     ->label('Tipo de lançamento')
                     ->native(false)
@@ -70,23 +70,17 @@ class FinancialDashboard extends FilamentDashboard
                 Select::make('categoria_lancamento_id')
                     ->label('Categoria')
                     ->native(false)
+                    ->allowHtml()
                     ->multiple()
                     ->searchable()
                     ->preload()
-                    ->options(fn (): array => CategoriaLancamento::query()
-                        ->orderBy('nome')
-                        ->pluck('nome', 'id')
-                        ->all()),
-                Select::make('forma_pagamento')
+                    ->options(fn (): array => CategoryBadge::options(CategoriaLancamento::query())),
+                EnumSelectOptions::apply(Select::make('forma_pagamento'), FormaPagamento::class)
                     ->label('Forma de pagamento')
-                    ->native(false)
-                    ->multiple()
-                    ->options(FormaPagamento::class),
-                Select::make('status_recebimento_cartao')
+                    ->multiple(),
+                EnumSelectOptions::apply(Select::make('status_recebimento_cartao'), CardReceiptStatus::class)
                     ->label('Situação do repasse')
-                    ->native(false)
-                    ->multiple()
-                    ->options(CardReceiptStatus::class),
+                    ->multiple(),
                 Select::make('modo_conciliacao_cartao')
                     ->label('Conciliação do cartão')
                     ->native(false)

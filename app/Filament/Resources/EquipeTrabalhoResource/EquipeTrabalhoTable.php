@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\EquipeTrabalhoResource;
 
+use App\Filament\Tables\Columns\RegistrationPhonesColumn;
+use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 
@@ -17,6 +19,7 @@ abstract class EquipeTrabalhoTable
 
             ImageColumn::make('avatar_url')
                 ->disk('public')
+                ->extraCellAttributes(['class' => 'mobile-list-photo'])
                 ->square()
                 ->alignCenter()
                 ->size(60)
@@ -24,11 +27,14 @@ abstract class EquipeTrabalhoTable
                 ->extraImgAttributes(['class' => 'rounded-xl'])
                 ->label('Foto'),
 
-            TextColumn::make('nome')->label('Sobrenome da família')->searchable()->sortable(),
+            TextColumn::make('nome')->label('Sobrenome da família')->searchable()->sortable()
+                ->extraCellAttributes(['class' => 'mobile-list-title']),
             TextColumn::make('integrantes')->state(fn ($record) => count($record->form_data['familiares'] ?? [])),
-            TextColumn::make('form_data.telefone_contato')->label('Telefone'),
+            RegistrationPhonesColumn::make('telefones'),
             TextColumn::make('form_data.cidade')->label('Cidade'),
-            TextColumn::make('status')->badge(),
+            IconColumn::make('status')
+                ->alignCenter()
+                ->tooltip(fn ($state) => $state?->getLabel()),
             TextColumn::make('grupoEquipeTrabalho.nome')->label('Grupo'),
         ];
     }

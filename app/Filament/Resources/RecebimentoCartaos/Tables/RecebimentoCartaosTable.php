@@ -4,10 +4,12 @@ namespace App\Filament\Resources\RecebimentoCartaos\Tables;
 
 use App\Enums\CardReceiptStatus;
 use App\Enums\CardReconciliationMode;
+use App\Filament\Forms\EnumSelectOptions;
 use App\Models\RecebimentoCartao;
 use Filament\Actions\Action;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\DateTimePicker;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
 use Filament\Tables\Columns\TextColumn;
@@ -33,7 +35,8 @@ class RecebimentoCartaosTable
                 TextColumn::make('status')->badge()->sortable(),
             ])
             ->filters([
-                SelectFilter::make('status')->options(CardReceiptStatus::class),
+                SelectFilter::make('status')->options(CardReceiptStatus::class)
+                    ->modifyFormFieldUsing(fn (Select $select) => EnumSelectOptions::apply($select, CardReceiptStatus::class)),
                 SelectFilter::make('modo_conciliacao')->label('Conciliação')->options(CardReconciliationMode::class),
                 Filter::make('vencidos')
                     ->label('Vencidos a receber')
@@ -46,15 +49,15 @@ class RecebimentoCartaosTable
                 Action::make('conciliar')
                     ->label('Conciliar')
                     ->icon('heroicon-o-check-circle')
-                    ->color('success')
-                    ->visible(fn (RecebimentoCartao $record): bool => $record->status === CardReceiptStatus::Expected && auth()->user()?->can('reconcile_recebimento_cartao'))
+                    ->authorize('reconcile')
+                    ->visible(fn (RecebimentoCartao $record): bool => $record->status === CardReceiptStatus::Expected)
                     ->schema([
                         DateTimePicker::make('recebido_em')->label('Recebido em')->default(now())->required(),
                         Textarea::make('observacao')->label('Observação')->maxLength(1000),
                     ])
                     ->databaseTransaction()
                     ->action(function (array $data, RecebimentoCartao $record): void {
-                        Gate::authorize('reconcile_recebimento_cartao');
+                        Gate::authorize('reconcile', $record);
                         $record->update([
                             'status' => CardReceiptStatus::Received,
                             'recebido_em' => $data['recebido_em'],
@@ -67,12 +70,13 @@ class RecebimentoCartaosTable
                     ->label('Desfazer')
                     ->icon('heroicon-o-arrow-uturn-left')
                     ->color('warning')
-                    ->visible(fn (RecebimentoCartao $record): bool => $record->status === CardReceiptStatus::Received && auth()->user()?->can('reconcile_recebimento_cartao'))
+                    ->authorize('reconcile')
+                    ->visible(fn (RecebimentoCartao $record): bool => $record->status === CardReceiptStatus::Received)
                     ->requiresConfirmation()
                     ->schema([Textarea::make('observacao')->label('Justificativa')->required()->maxLength(1000)])
                     ->databaseTransaction()
                     ->action(function (array $data, RecebimentoCartao $record): void {
-                        Gate::authorize('reconcile_recebimento_cartao');
+                        Gate::authorize('reconcile', $record);
                         $record->update([
                             'status' => CardReceiptStatus::Expected,
                             'recebido_em' => null,

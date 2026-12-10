@@ -3,7 +3,9 @@
 namespace App\Models;
 
 use App\Enums\ReportExportStatus;
+use App\Support\RegistrationExports\QueuedRegistrationExport;
 use App\Support\Reports\FamilyReportType;
+use App\Support\Reports\QueuedFinancialExport;
 use Database\Factories\ReportExportFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -96,6 +98,33 @@ class ReportExport extends Model
     public function isFailed(): bool
     {
         return $this->status === ReportExportStatus::Failed;
+    }
+
+    public function isRegistrationDocument(): bool
+    {
+        return isset($this->filters[QueuedRegistrationExport::FILTER_KEY]);
+    }
+
+    public function isFinancialDocument(): bool
+    {
+        return isset($this->filters[QueuedFinancialExport::FILTER_KEY]);
+    }
+
+    public function requiresDownload(): bool
+    {
+        return $this->isRegistrationDocument() || $this->isFinancialDocument();
+    }
+
+    public function contentType(): string
+    {
+        return match (true) {
+            $this->isFinancialDocument() => 'text/csv; charset=UTF-8',
+            $this->isRegistrationDocument() => match ($this->filters[QueuedRegistrationExport::FILTER_KEY]['format']) {
+                'pdf' => 'application/pdf',
+                'xlsx' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            },
+            default => 'text/html; charset=UTF-8',
+        };
     }
 
     public function progressPercent(): int

@@ -1,5 +1,8 @@
 @php
+    use App\Enums\StatusLacamento;
+    use App\Support\Financeiro\BRL;
     $active = $families->reject(fn ($family) => in_array($family->status, [\App\Enums\StatusInscricao::Espera, \App\Enums\StatusInscricao::Cancelado], true));
+    $money = fn (?int $cents): string => $cents === null ? '—' : 'R$ '.BRL::format($cents);
 @endphp
 @if ($report === 'ocupacao')
     <dl class="metrics">
@@ -55,10 +58,26 @@
     @unless ($hasIssues)<tr><td colspan="2">Nenhuma pendência identificada.</td></tr>@endunless
     </tbody></table>
 @elseif ($report === 'inadimplencia')
-    <table><thead><tr><th>Família</th><th>Integrantes</th><th>Telefone de contato</th></tr></thead><tbody>
+    <table><thead><tr><th>Família</th><th>Integrantes</th><th>Telefone de contato</th><th>Valor total</th><th>Já pago</th><th>Em aberto</th></tr></thead><tbody>
     @forelse ($active->where('status', \App\Enums\StatusInscricao::Pendente) as $family)
-        <tr><td>{{ $family->nome }}</td><td>{{ count($family->form_data['familiares'] ?? []) }}</td><td>{{ $family->form_data['telefone_contato'] ?? 'Não informado' }}</td></tr>
-    @empty<tr><td colspan="3">Nenhuma inscrição pendente de pagamento.</td></tr>@endforelse
+        @php
+            $charge = $charges->get($family->getKey());
+        @endphp
+        <tr>
+            <td>{{ $family->nome }}</td>
+            <td>{{ count($family->form_data['familiares'] ?? []) }}</td>
+            <td>
+                @if ($linkPhones ?? false)
+                    <x-whatsapp-phones :phones="\App\Support\Contact\WhatsApp::registrationPhones($family->form_data ?? [])" />
+                @else
+                    {{ $family->form_data['telefone_contato'] ?? 'Não informado' }}
+                @endif
+            </td>
+            <td>{{ $money($charge?->totalAmount()) }}</td>
+            <td>{{ $money($charge?->paidAmount()) }}</td>
+            <td>{{ $money($charge?->outstandingAmount()) }}</td>
+        </tr>
+    @empty<tr><td colspan="6">Nenhuma inscrição pendente de pagamento.</td></tr>@endforelse
     </tbody></table>
 @elseif ($report === 'camisetas')
     <table class="numeric"><thead><tr><th>Tamanho</th><th>Quantidade</th></tr></thead><tbody>
@@ -78,62 +97,96 @@
     <table>
         <thead><tr><th>Família</th>
             @if ($report === 'contatos')<th>Telefones</th><th>Endereço</th>
-            @else<th>Inscrição</th><th>Forma de pagamento</th><th>Presença</th>@endif
+            @else<th>Inscrição</th><th>Forma de pagamento</th><th>Valor total</th><th>Já pago</th><th>Em aberto</th><th>Presença</th>@endif
         </tr></thead>
         <tbody>@foreach ($families as $family)
             <tr><td><strong>{{ $family->nome }}</strong></td>
                 @if ($report === 'contatos')
-                    <td>{{ collect($family->form_data)->only(['telefone_contato', 'telefone_contato1'])->filter()->implode(' · ') ?: 'Telefone não informado' }}</td>
+                    <td>
+                        @if ($linkPhones ?? false)
+                            <x-whatsapp-phones :phones="\App\Support\Contact\WhatsApp::registrationPhones($family->form_data ?? [])" />
+                        @else
+                            {{ collect($family->form_data)->only(['telefone_contato', 'telefone_contato1'])->filter()->implode(' · ') ?: 'Telefone não informado' }}
+                        @endif
+                    </td>
                     <td>{{ collect($family->form_data)->only(['rua', 'numero', 'bairro', 'cidade', 'estado'])->filter()->implode(', ') ?: 'Não informado' }}</td>
                 @else
-                    <td>{{ $family->status->getLabel() }}</td><td>{{ $family->forma_pagamento?->getLabel() ?? 'Forma não informada' }}</td><td>{{ $family->presenca ? 'Presente' : 'Presença pendente' }}</td>
+                    @php
+                        $charge = $charges->get($family->getKey());
+                    @endphp
+                    <td>{{ $charge?->settlementStatus() === StatusLacamento::Parcial ? StatusLacamento::Parcial->getLabel() : $family->status->getLabel() }}</td>
+                    <td>{{ $charge?->paymentMethodLabel() ?? $family->forma_pagamento?->getLabel() ?? 'Forma não informada' }}</td>
+                    <td>{{ $money($charge?->totalAmount()) }}</td>
+                    <td>{{ $money($charge?->paidAmount()) }}</td>
+                    <td>{{ $money($charge?->outstandingAmount()) }}</td>
+                    <td>{{ $family->presenca ? 'Presente' : 'Presença pendente' }}</td>
                 @endif
             </tr>
         @endforeach</tbody>
     </table>
 @else
     @php
-        $rows = $report === 'enfermagem' ? $active : $families;
+        $healthReport = $report === 'enfermagem';
+        $showHealth = $healthReport || $includeHealth;
+        $rows = $healthReport ? $active : $families;
         $hasRows = false;
     @endphp
     @foreach ($rows as $family)
         @php
             $members = collect($family->form_data['familiares'] ?? []);
-            if ($report === 'enfermagem') {
+            if ($healthReport) {
                 $members = $members->filter(fn ($member) => is_array($member) && \App\Support\Campistas\MemberHealth::details($member) !== null);
             }
         @endphp
-        @continue($report === 'enfermagem' && $members->isEmpty())
+        @continue($healthReport && $members->isEmpty())
         @php
             $hasRows = true;
         @endphp
         <section class="family">
             <div class="family-heading">
                 <h3>{{ $family->nome }}</h3>
-                <p class="sub">Inscrição #{{ $family->getKey() }} · {{ $family->tribo?->cor ?? 'Sem tribo' }} · {{ $family->status->getLabel() }}</p>
+                <p class="sub">Inscrição #{{ $family->getKey() }} · {{ $family->tribo?->cor ?? 'Sem tribo' }}</p>
+                @if ($includePayments)
+                    @php($charge = $charges->get($family->getKey()))
+                    <p class="sub">
+                        Pagamento: {{ $charge?->settlementStatus()?->getLabel() ?? $family->status?->getLabel() ?? 'Não informado' }}
+                        · {{ $charge?->paymentMethodLabel() ?? $family->forma_pagamento?->getLabel() ?? 'Forma não informada' }}
+                    </p>
+                    @if ($charge)
+                        <p class="sub">Valor total: {{ $money($charge->totalAmount()) }} · Já pago: {{ $money($charge->paidAmount()) }} · Em aberto: {{ $money($charge->outstandingAmount()) }}</p>
+                    @endif
+                @endif
             </div>
             <table>
-                <thead><tr><th>Integrante</th><th>Idade</th><th>{{ $report === 'enfermagem' ? 'Cuidados informados' : 'Vínculo familiar' }}</th></tr></thead>
+                <thead><tr>
+                    <th>Integrante</th><th>Idade</th>
+                    @unless ($healthReport)<th>Vínculo familiar</th>@endunless
+                    @if ($showHealth)<th>Cuidados informados</th>@endif
+                </tr></thead>
                 <tbody>
                     @forelse ($members as $member)
                         <tr>
                             <td>{{ $member['nome'] ?? '—' }}</td>
                             <td>{{ \App\Support\Campistas\MemberAge::years($member) ?? '—' }}@if (blank($member['data_nascimento'] ?? null) && filled($member['Idade'] ?? $member['idade'] ?? null)) <small>(na inscrição)</small>@endif</td>
-                            <td>
-                                @if ($report === 'enfermagem')
+                            @unless ($healthReport)
+                                <td>{{ \App\Support\Campistas\FamilyMemberRole::label($member['parentesco'] ?? null) ?? '—' }}</td>
+                            @endunless
+                            @if ($showHealth)
+                                <td>
                                     @php($health = \App\Support\Campistas\MemberHealth::details($member))
-                                    @if ($health['medication'] !== null)
+                                    @if (($health['medication'] ?? null) !== null)
                                         <p>Medicamento: {{ $health['medication'] }}</p>
                                         <p>Uso controlado: {{ $health['controlled'] }}</p>
                                     @endif
-                                    @if ($health['recommendation'] !== null)<p>Recomendação: {{ $health['recommendation'] }}</p>@endif
-                                @else
-                                    {{ \App\Support\Campistas\FamilyMemberRole::label($member['parentesco'] ?? null) ?? '—' }}
-                                @endif
-                            </td>
+                                    @if (($health['recommendation'] ?? null) !== null)
+                                        <p>Recomendação: {{ $health['recommendation'] }}</p>
+                                    @endif
+                                    @if ($health === null) — @endif
+                                </td>
+                            @endif
                         </tr>
                     @empty
-                        <tr><td colspan="3">Integrantes não informados.</td></tr>
+                        <tr><td colspan="{{ 2 + (int) ! $healthReport + (int) $showHealth }}">Integrantes não informados.</td></tr>
                     @endforelse
                 </tbody>
             </table>

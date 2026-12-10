@@ -25,9 +25,9 @@ enum LiberacaoInscricoesStatusEnum: int implements HasColor, HasIcon, HasLabel
     public function getIcon(): ?string
     {
         return match ($this) {
-            self::LIBERADO => 'heroicon-o-document-text',
-            self::TRANCADO => 'heroicon-o-document-text',
-            self::ENCERRADO => 'heroicon-o-document-text',
+            self::LIBERADO => 'heroicon-o-lock-open',
+            self::TRANCADO => 'heroicon-o-lock-closed',
+            self::ENCERRADO => 'heroicon-o-archive-box',
         };
     }
 

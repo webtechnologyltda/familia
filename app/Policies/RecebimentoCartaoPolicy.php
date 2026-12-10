@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Enums\RoleEnum;
 use App\Models\RecebimentoCartao;
 use App\Models\User;
 
@@ -12,7 +13,7 @@ class RecebimentoCartaoPolicy
      */
     public function viewAny(User $user): bool
     {
-        return $user->can('view_any_recebimento_cartao');
+        return $user->hasRole(RoleEnum::Administrador->getLabel(), 'web') || $user->can('view_any_recebimento_cartao');
     }
 
     /**
@@ -20,7 +21,7 @@ class RecebimentoCartaoPolicy
      */
     public function view(User $user, RecebimentoCartao $recebimentoCartao): bool
     {
-        return $user->can('view_recebimento_cartao');
+        return $user->hasRole(RoleEnum::Administrador->getLabel(), 'web') || $user->can('view_recebimento_cartao');
     }
 
     /**
@@ -39,12 +40,17 @@ class RecebimentoCartaoPolicy
         return false;
     }
 
+    public function reconcile(User $user): bool
+    {
+        return $user->canManagePayments() && $user->can('reconcile_recebimento_cartao');
+    }
+
     /**
      * Determine whether the user can delete the model.
      */
     public function delete(User $user, RecebimentoCartao $recebimentoCartao): bool
     {
-        return false;
+        return $user->isSuperAdmin();
     }
 
     /**

@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\EquipeTrabalhoResource;
 
 use App\Enums\StatusInscricaoEquipeTrabalho;
+use App\Filament\Forms\EnumSelectOptions;
 use App\Filament\Forms\FamilyRegistrationForm;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -32,7 +33,7 @@ abstract class EquipeTrabalhoForm
                     'lg' => 2,
                 ])
                 ->schema([
-                    Select::make('status')
+                    EnumSelectOptions::apply(Select::make('status'), StatusInscricaoEquipeTrabalho::class)
                         ->columnSpan([
                             'default' => 1,
                         ])
@@ -40,8 +41,7 @@ abstract class EquipeTrabalhoForm
                         ->label('Status da Inscrição')
                         ->live()
                         ->preload()
-                        ->default(StatusInscricaoEquipeTrabalho::Pendente)
-                        ->options(StatusInscricaoEquipeTrabalho::class),
+                        ->default(StatusInscricaoEquipeTrabalho::Pendente),
 
                     Textarea::make('descricao')
                         ->label('Observações')

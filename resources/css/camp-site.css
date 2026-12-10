@@ -360,3 +360,63 @@
 .camp-cookie-panel a { display: inline-block; margin-block: .5rem; text-decoration: underline; }
 .camp-cookie-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
 .camp-legal-links [data-cookie-preferences] { text-decoration: underline; text-underline-offset: .2em; cursor: pointer; }
+
+.camp-register-grid-unavailable,
+.camp-register-grid:has(.camp-registration-state) {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.camp-register-grid:has(.camp-registration-state) > .camp-payment {
+    display: none;
+}
+
+.camp-registration-state {
+    --state-wash: #e7eee3;
+    --state-accent: #b4cfb5;
+    --state-detail: #52705a;
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    align-items: center;
+    gap: clamp(1rem, 4vw, 3rem);
+    padding: clamp(1.5rem, 5vw, 3.5rem);
+    border: 1px solid var(--rule);
+    border-radius: 1rem;
+    background: #fffdf7;
+}
+
+.camp-registration-state-paused {
+    --state-wash: #f6e7d5;
+    --state-accent: #faa778;
+    --state-detail: #96604a;
+}
+
+.camp-registration-state-copy h3 {
+    margin: 0;
+    font: 750 clamp(1.85rem, 3.4vw, 3.4rem)/1.06 var(--display);
+    letter-spacing: -.035em;
+    text-wrap: balance;
+}
+
+.camp-registration-state-copy p {
+    max-width: 42ch;
+    margin: .85rem 0 0;
+    color: #3e594d;
+    font-size: clamp(1rem, 1.5vw, 1.125rem);
+}
+
+.camp-registration-state-art {
+    display: block;
+    width: 100%;
+    max-width: 22.5rem;
+    justify-self: center;
+}
+
+@media (max-width: 42rem) {
+    .camp-registration-state {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .camp-registration-state-art {
+        max-width: 15rem;
+    }
+}

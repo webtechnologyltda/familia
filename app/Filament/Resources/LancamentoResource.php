@@ -6,22 +6,28 @@ use App\Enums\FormaPagamento;
 use App\Enums\StatusLacamento;
 use App\Enums\TipoLacamento;
 use App\Filament\Actions\ExportFinancialEntries;
+use App\Filament\Forms\EnumSelectOptions;
 use App\Filament\Resources\LancamentoResource\Forms\LancamentoForm;
 use App\Filament\Resources\LancamentoResource\Pages;
 use App\Filament\Resources\LancamentoResource\Widgets\StatsFinanceiro;
 use App\Models\CategoriaLancamento;
 use App\Models\Lancamento;
 use App\Settings\GeneralSettings;
+use App\Support\Financeiro\CategoryBadge;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Group;
 use Filament\Schemas\Schema;
 use Filament\Tables;
+use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
@@ -47,41 +53,44 @@ class LancamentoResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn (Builder $query) => $query->with(['items.categoria', 'categoria']))
+            ->modifyQueryUsing(fn (Builder $query) => $query->with(['items.categoria', 'categoria', 'payments']))
             ->columns([
                 TextColumn::make('id')
                     ->label('Código')
                     ->searchable(),
 
                 TextColumn::make('nome')
-                    ->label('Nome do Lançamento')
+                    ->label('Descrição do lançamento')
+                    ->extraCellAttributes(['class' => 'mobile-list-title'])
                     ->searchable(),
 
-                TextColumn::make('categorias')->label('Categoria')->badge()
-                    ->state(fn (Lancamento $record) => $record->categoryNames()),
+                TextColumn::make('categorias')->label('Categoria')->html()
+                    ->alignCenter()
+                    ->state(fn (Lancamento $record) => CategoryBadge::forEntry($record, showName: false)),
 
-                TextColumn::make('valor')
-                    ->prefix(fn (Lancamento $record) => ($record->tipo == TipoLacamento::Despesa ? '-' : '').'R$ ')
-                    ->label('Valor')
-                    ->formatStateUsing(fn (int $state, Lancamento $record) => number_format($state / ($record->tipo == TipoLacamento::Despesa ? -100 : 100), 2, ',', '.'))
-                    ->summarize(
-                        Tables\Columns\Summarizers\Sum::make()
-                            ->numeric()
-                            ->label('Total')
-                            ->money('BRL', locale: 'pt_BR', divideBy: 100)
-                    )
-                    ->sortable(),
+                TextColumn::make('valor_total')->label('Valor total')
+                    ->state(fn (Lancamento $record) => $record->totalAmount())
+                    ->money('BRL', locale: 'pt_BR', divideBy: 100)->alignEnd(),
+                TextColumn::make('valor_pago')->label('Já pago')
+                    ->state(fn (Lancamento $record) => $record->paidAmount())
+                    ->money('BRL', locale: 'pt_BR', divideBy: 100)->alignEnd(),
+                TextColumn::make('saldo')->label('Saldo em aberto')
+                    ->state(fn (Lancamento $record) => $record->outstandingAmount())
+                    ->money('BRL', locale: 'pt_BR', divideBy: 100)->alignEnd(),
 
-                TextColumn::make('forma_pagamento')->label('Pagamento')->badge(),
+                TextColumn::make('forma_pagamento')->label('Forma de pagamento')
+                    ->state(fn (Lancamento $record) => $record->paymentMethodLabel())
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('comprador')->label('Comprador')->searchable()->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('lote_pagamento')->label('Lote do pagamento')->searchable()->toggleable(isToggledHiddenByDefault: true),
-                TextColumn::make('tipo')
-                    ->badge()
+                IconColumn::make('tipo')
+                    ->tooltip(fn (?TipoLacamento $state): ?string => $state?->getLabel())
                     ->alignCenter()
                     ->label('Lançamento'),
 
-                TextColumn::make('status')
-                    ->badge()
+                IconColumn::make('status')
+                    ->state(fn (Lancamento $record) => $record->settlementStatus())
+                    ->tooltip(fn (StatusLacamento $state): ?string => $state->getLabel())
                     ->alignCenter()
                     ->label('Status'),
 
@@ -93,23 +102,65 @@ class LancamentoResource extends Resource
 
             ])
             ->groups([
-                Tables\Grouping\Group::make('status')->collapsible(),
+                Tables\Grouping\Group::make('status')->label('Situação contábil')->collapsible(),
                 Tables\Grouping\Group::make('tipo')->collapsible(),
                 Tables\Grouping\Group::make('lote_pagamento')->label('Lote')->collapsible(),
             ])
             ->defaultSort('id', 'desc')
+            ->filtersLayout(FiltersLayout::AboveContentCollapsible)
+            ->filtersTriggerAction(fn (Action $action) => $action->button()->label('Filtros')->extraAttributes([
+                'class' => 'ledger-filters-toggle',
+                'x-bind:aria-expanded' => 'areFiltersOpen.toString()',
+            ]))
+            ->filtersFormColumns(1)
+            ->filtersFormSchema(fn (array $filters): array => [
+                Group::make([
+                    $filters['exibicao'],
+                    $filters['status'],
+                    $filters['tipo'],
+                    $filters['forma_pagamento'],
+                    $filters['categoria_lancamento_id'],
+                ])->columns(['sm' => 2, 'lg' => 3, 'xl' => 5]),
+                Group::make([
+                    $filters['periodo'],
+                    Group::make([
+                        $filters['cartao_revisao_pendente'],
+                        $filters['inscricoes'],
+                    ])->columns(['xl' => 2])->extraAttributes(['class' => 'ledger-filter-flags']),
+                ])->columns(['md' => 2]),
+            ])
             ->filters([
-                SelectFilter::make('status')->options(StatusLacamento::class)->multiple(),
-                SelectFilter::make('tipo')->options(TipoLacamento::class)->multiple(),
-                SelectFilter::make('forma_pagamento')->label('Pagamento')->options(FormaPagamento::class)->multiple(),
+                SelectFilter::make('exibicao')->label('Exibição')
+                    ->options(['principais' => 'Lançamentos principais', 'parcelas' => 'Pagamentos vinculados'])
+                    ->default('principais')->selectablePlaceholder(false)
+                    ->query(fn (Builder $query, array $data) => ($data['value'] ?? null) === 'parcelas'
+                        ? $query->whereNotNull('cobranca_de')
+                        : $query->whereNull('cobranca_de')),
+                SelectFilter::make('status')->options(StatusLacamento::class)->multiple()
+                    ->modifyFormFieldUsing(fn (Select $select) => EnumSelectOptions::apply($select, StatusLacamento::class))
+                    ->query(fn (Builder $query, array $data) => $query->when($data['values'] ?? [],
+                        fn (Builder $query, array $statuses) => $query->withSettlementStatuses($statuses))),
+                SelectFilter::make('tipo')->options(TipoLacamento::class)->multiple()
+                    ->modifyFormFieldUsing(fn (Select $select) => EnumSelectOptions::apply($select, TipoLacamento::class)),
+                SelectFilter::make('forma_pagamento')->label('Pagamento')->options(FormaPagamento::class)->multiple()
+                    ->modifyFormFieldUsing(fn (Select $select) => EnumSelectOptions::apply($select, FormaPagamento::class))
+                    ->query(fn (Builder $query, array $data) => $query->when($data['values'] ?? [],
+                        fn (Builder $query, array $methods) => $query->where(fn (Builder $query) => $query
+                            ->whereIn('forma_pagamento', $methods)
+                            ->orWhereHas('payments', fn (Builder $payments) => $payments->whereIn('forma_pagamento', $methods))))),
                 SelectFilter::make('categoria_lancamento_id')->label('Categoria')->options(fn () => CategoriaLancamento::orderBy('nome')->pluck('nome', 'id'))->multiple()->searchable()
+                    ->modifyFormFieldUsing(fn (Select $select) => $select->allowHtml()
+                        ->options(fn () => CategoryBadge::options(CategoriaLancamento::query())))
                     ->query(fn (Builder $query, array $data) => $query->when($data['values'] ?? [], fn ($query, $values) => $query->withCategories($values))),
                 Filter::make('cartao_revisao_pendente')->label('Cartão aguardando revisão')->query(fn (Builder $query) => $query->where('cartao_revisao_pendente', true)),
                 Filter::make('inscricoes')->label('Vinculados a inscrições')
-                    ->query(fn (Builder $query) => $query->where(fn (Builder $query) => $query->whereNotNull('registration_id')->orWhereNotNull('cobranca_de')->orWhereNotNull('estorno_de'))),
-                Filter::make('periodo')->schema([
-                    DatePicker::make('inicio')->label('A partir de'),
-                    DatePicker::make('fim')->label('Até')->afterOrEqual('inicio'),
+                    ->query(fn (Builder $query) => $query->where(fn (Builder $query) => $query->whereNotNull('registration_id')
+                        ->orWhereHas('items', fn (Builder $items) => $items->whereNotNull('campista_id'))
+                        ->orWhereIn('cobranca_de', Lancamento::query()->whereNotNull('registration_id')->select('id'))
+                        ->orWhereNotNull('estorno_de'))),
+                Filter::make('periodo')->columns(['sm' => 2])->schema([
+                    DatePicker::make('inicio')->label('Data inicial'),
+                    DatePicker::make('fim')->label('Data final')->afterOrEqual('inicio'),
                 ])->query(fn (Builder $query, array $data) => $query
                     ->when($data['inicio'] ?? null, fn (Builder $query, $date) => $query->whereDate('data', '>=', $date))
                     ->when($data['fim'] ?? null, fn (Builder $query, $date) => $query->whereDate('data', '<=', $date))),
