@@ -2,18 +2,11 @@
     $participants = $population['participants'];
     $familySizes = $population['family_sizes'];
     $largestGroup = $familySizes ? max($familySizes) : 1;
-    $breakdowns = [
-        ['Por idade', 'heroicon-o-calendar-days', [
-            ['Crianças (até '.$population['age_limit'].' anos)', $population['children'], 'warm'],
-            ['Adolescentes ('.($population['age_limit'] + 1).' a 17 anos)', $population['adolescents'], 'blue'],
-            ['Adultos (18 anos ou mais)', $population['adults'], 'green'],
-            ['Idade não informada', $population['unknown_age'], 'muted'],
-        ]],
-        ['Por sexo', 'fas-venus-mars', [
-            ['Masculino', $population['men'], 'gender-blue'],
-            ['Feminino', $population['women'], 'gender-pink'],
-            ['Sexo não informado', $population['unknown_gender'], 'muted'],
-        ]],
+    $ageGroups = [
+        ['Crianças (até '.$population['age_limit'].' anos)', $population['children'], 'warm'],
+        ['Adolescentes ('.($population['age_limit'] + 1).' a 17 anos)', $population['adolescents'], 'blue'],
+        ['Adultos (18 anos ou mais)', $population['adults'], 'green'],
+        ['Idade não informada', $population['unknown_age'], 'muted'],
     ];
 @endphp
 
@@ -67,7 +60,7 @@
         </dl>
         @if ($participants > 0)
             <div class="dashboard-population-charts">
-                <section class="dashboard-population-sizes" aria-label="Tamanho das famílias">
+                <section aria-label="Tamanho das famílias">
                     <h3>
                         <x-heroicon-o-home aria-hidden="true" />
                         Famílias por número de integrantes
@@ -87,27 +80,23 @@
                     </dl>
                 </section>
 
-                @foreach ($breakdowns as [$heading, $icon, $groups])
-                    <section>
-                        <h3><x-filament::icon :icon="$icon" :style="$icon === 'fas-venus-mars' ? 'overflow: visible' : ''" aria-hidden="true" />{{ $heading }}</h3>
-                        <div class="dashboard-population-stack" aria-hidden="true">
-                            @foreach ($groups as [$label, $count, $tone])
-                                <span class="dashboard-population-{{ $tone }}" style="flex-grow: {{ $count }}"></span>
-                            @endforeach
-                        </div>
-                        <dl class="dashboard-population-legend">
-                            @foreach ($groups as [$label, $count, $tone])
-                                <div>
-                                    <dt><span class="dashboard-population-{{ $tone }}" aria-hidden="true"></span>{{ $label }}</dt>
-                                    <dd>{{ number_format($count, 0, ',', '.') }}</dd>
-                                </div>
-                            @endforeach
-                        </dl>
-                        @if ($heading === 'Por idade')
-                            <p class="dashboard-population-note">A tarifa infantil vale até {{ $childPricingAgeLimit }} anos.</p>
-                        @endif
-                    </section>
-                @endforeach
+                <section>
+                    <h3><x-heroicon-o-calendar-days aria-hidden="true" /> Por idade</h3>
+                    <div class="dashboard-population-stack" aria-hidden="true">
+                        @foreach ($ageGroups as [$label, $count, $tone])
+                            <span class="dashboard-population-{{ $tone }}" style="flex-grow: {{ $count }}"></span>
+                        @endforeach
+                    </div>
+                    <dl class="dashboard-population-legend">
+                        @foreach ($ageGroups as [$label, $count, $tone])
+                            <div>
+                                <dt><span class="dashboard-population-{{ $tone }}" aria-hidden="true"></span>{{ $label }}</dt>
+                                <dd>{{ number_format($count, 0, ',', '.') }}</dd>
+                            </div>
+                        @endforeach
+                    </dl>
+                    <p class="dashboard-population-note">A tarifa infantil vale até {{ $childPricingAgeLimit }} anos.</p>
+                </section>
             </div>
         @else
             <p class="dashboard-population-empty">Ainda não há integrantes cadastrados nas inscrições pagas ou pendentes.</p>

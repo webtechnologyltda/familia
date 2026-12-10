@@ -112,9 +112,6 @@ it('describes the population of active family rosters', function () {
         'adolescents' => 2,
         'adults' => 1,
         'unknown_age' => 1,
-        'men' => 2,
-        'women' => 2,
-        'unknown_gender' => 1,
         'age_limit' => 10,
     ]);
 
@@ -123,6 +120,8 @@ it('describes the population of active family rosters', function () {
 
     $this->actingAs($organizer)->get('/admin')->assertOk()
         ->assertSeeTextInOrder(['Total de participantes', '5', 'Média de integrantes por família', '2,5'])
+        ->assertSeeText('Por idade')
+        ->assertDontSeeText('Por sexo')
         ->assertSeeText('A tarifa infantil vale até 10 anos.')
         ->assertSeeText('inscrição sem integrantes cadastrados ficou fora da média e do gráfico de tamanho.');
 });
