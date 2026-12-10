@@ -144,9 +144,6 @@ class FamilyDashboardData
                 'adolescents' => 0,
                 'adults' => 0,
                 'unknown_age' => 0,
-                'men' => 0,
-                'women' => 0,
-                'unknown_gender' => 0,
                 'age_limit' => self::CHILD_POPULATION_MAX_AGE,
             ];
             $families = Campista::query()->whereIn('status', [StatusInscricao::Pendente, StatusInscricao::Pago])
@@ -165,7 +162,6 @@ class FamilyDashboardData
                     $familySize++;
                     $age = MemberAge::years($member);
                     $population[$this->populationAgeGroup($age)]++;
-                    $population[$this->genderGroup($member['sexo'] ?? null)]++;
 
                     $size = trim((string) ($member['tamanho_camiseta'] ?? ''));
                     if (mb_strtoupper($size) === 'O') {
@@ -218,15 +214,6 @@ class FamilyDashboardData
             $age <= self::CHILD_POPULATION_MAX_AGE => 'children',
             $age < 18 => 'adolescents',
             default => 'adults',
-        };
-    }
-
-    private function genderGroup(mixed $gender): string
-    {
-        return match (is_string($gender) ? mb_strtolower(trim($gender)) : null) {
-            'm', 'masculino' => 'men',
-            'f', 'feminino' => 'women',
-            default => 'unknown_gender',
         };
     }
 
