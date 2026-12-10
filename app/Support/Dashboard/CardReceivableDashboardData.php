@@ -225,11 +225,12 @@ class CardReceivableDashboardData
     private function applyLaunchFilters(Builder $query, array $filters, bool $applyDateFilter): Builder
     {
         $categoryIds = FinancialDashboardFilters::categoryIds($filters);
+        $startDate = $applyDateFilter ? FinancialDashboardFilters::startDate($filters) : null;
+        $endDate = $applyDateFilter ? FinancialDashboardFilters::endDate($filters) : null;
 
-        return $query
-            ->when($applyDateFilter && FinancialDashboardFilters::startDate($filters), fn (Builder $query, $date): Builder => $query->where('lancamentos.data', '>=', $date))
-            ->when($applyDateFilter && FinancialDashboardFilters::endDate($filters), fn (Builder $query, $date): Builder => $query->where('lancamentos.data', '<=', $date))
-            ->when(FinancialDashboardFilters::statusValues($filters) !== [], fn (Builder $query): Builder => $query->whereIn('lancamentos.status', FinancialDashboardFilters::statusValues($filters)))
+        return FinancialDashboardFilters::applySettlementStatuses($query, $filters, includePaidFragments: true)
+            ->when($startDate, fn (Builder $query, $date): Builder => $query->where('lancamentos.data', '>=', $date))
+            ->when($endDate, fn (Builder $query, $date): Builder => $query->where('lancamentos.data', '<=', $date))
             ->when(FinancialDashboardFilters::typeValues($filters) !== [], fn (Builder $query): Builder => $query->whereIn('lancamentos.tipo', FinancialDashboardFilters::typeValues($filters)))
             ->when(FinancialDashboardFilters::paymentMethodValues($filters) !== [], fn (Builder $query): Builder => $query->whereIn('lancamentos.forma_pagamento', FinancialDashboardFilters::paymentMethodValues($filters)))
             ->when($categoryIds !== [], fn (Builder $query): Builder => $query->withCategories($categoryIds));

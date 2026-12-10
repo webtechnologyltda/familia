@@ -1,6 +1,5 @@
 @php
-    $phone = preg_replace('/\D/', '', $settings->telefone_atendente ?? '');
-    $whatsapp = strlen($phone) <= 11 ? '55'.$phone : $phone;
+    $whatsapp = \App\Support\Contact\WhatsApp::url($settings->telefone_atendente);
 @endphp
 <aside id="pagamento" class="camp-payment" x-data="{ expanded: false, qr: false }" @hashchange.window="if (location.hash === '#pagamento') expanded = true" x-init="expanded = location.hash === '#pagamento'">
     <h3>Pagamento</h3>
@@ -23,7 +22,7 @@
             <p role="status" data-copy-feedback></p>
         @endif
         <div class="payment-row"><x-heroicon-o-chat-bubble-oval-left-ellipsis /><div>Envie o comprovante ao atendente.
-            @if ($phone !== '')<a href="https://wa.me/{{ $whatsapp }}" target="_blank" rel="noopener">Falar com um atendente ↗</a>@endif
+            @if ($whatsapp)<a href="{{ $whatsapp }}" target="_blank" rel="noopener noreferrer">Falar com um atendente ↗</a>@endif
         </div></div>
         <div class="payment-row"><x-heroicon-o-document-text /><div>Leve o termo assinado no dia.
             <a href="{{ route('pdf.show', ['filename' => $workTeam ? 'termo_equipe.pdf' : 'termo.pdf']) }}" download>Baixar termo de responsabilidade ↓</a>

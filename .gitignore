@@ -41,4 +41,5 @@ yarn-error.log
 # Assets publicados por artisan filament:upgrade
 /public/fonts/filament/
 /public/js/filament/
+/public/js/marcelweidum/filament-expiration-notice/
 /public/css/filament/

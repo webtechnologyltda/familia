@@ -15,13 +15,6 @@ use Illuminate\Support\Str;
 
 class BatchLancamentos extends Page
 {
-    use Concerns\HasLancamentoHelpAction;
-
-    protected function getHeaderActions(): array
-    {
-        return [$this->lancamentoHelpAction()];
-    }
-
     protected static string $resource = LancamentoResource::class;
 
     protected static ?string $title = 'Lançamentos em lote';

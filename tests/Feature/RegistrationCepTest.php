@@ -14,10 +14,15 @@ it('fills the registration address from the next CEP provider when the first fai
         ]),
     ]);
 
-    Livewire::test($form)
+    $registration = Livewire::test($form)
         ->set('data.form_data.numero', '25')
         ->set('data.form_data.ponto_referencia', 'Ao lado da igreja')
-        ->set('data.form_data.cep', '01001-000')
+        ->set('data.form_data.cep', '01001-00')
+        ->assertHasNoErrors();
+
+    Http::assertNothingSent();
+
+    $registration->set('data.form_data.cep', '01001-000')
         ->assertHasNoErrors()
         ->assertSet('data.form_data.rua', 'Praça da Sé')
         ->assertSet('data.form_data.bairro', 'Sé')

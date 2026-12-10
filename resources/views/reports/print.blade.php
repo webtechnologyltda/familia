@@ -59,7 +59,9 @@
 <body>
     <nav aria-label="Ações do relatório">
         <a href="{{ \App\Filament\Pages\FamilyReports::getUrl(['report' => $report] + $returnFilters, panel: 'admin') }}">Voltar aos relatórios</a>
-        <button type="button" onclick="window.print()">Imprimir / salvar PDF</button>
+        @if ($canPrint)
+            <button type="button" onclick="window.print()">Imprimir / salvar PDF</button>
+        @endif
     </nav>
     <main>
         <header>

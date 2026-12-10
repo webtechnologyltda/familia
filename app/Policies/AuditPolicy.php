@@ -29,7 +29,7 @@ class AuditPolicy
 
     public function delete(User $user, Audit $audit): bool
     {
-        return false;
+        return $user->isSuperAdmin();
     }
 
     public function deleteAny(User $user): bool

@@ -11,7 +11,7 @@ return [
         ],
 
         'logout' => [
-            'label' => 'Logout',
+            'label' => 'Encerrar sessão',
         ],
 
         'open_database_notifications' => [

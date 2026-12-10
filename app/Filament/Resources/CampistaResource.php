@@ -3,21 +3,17 @@
 namespace App\Filament\Resources;
 
 use App\Actions\CancelFamilyRegistration;
-use App\Enums\FormaPagamento;
 use App\Enums\StatusInscricao;
 use App\Filament\Actions\ExportRegistrationData;
+use App\Filament\Forms\EnumSelectOptions;
 use App\Filament\Resources\CampistaResource\CampistaForm;
 use App\Filament\Resources\CampistaResource\CampistaTable;
 use App\Filament\Resources\CampistaResource\Pages;
 use App\Models\Campista;
-use App\Support\FamilyRegistration;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
-use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
-use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Tables;
@@ -25,7 +21,6 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Grouping\Group;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 
@@ -63,7 +58,8 @@ class CampistaResource extends Resource
                     ->preload()
                     ->multiple()
                     ->label('Status')
-                    ->options(StatusInscricao::class),
+                    ->options(StatusInscricao::class)
+                    ->modifyFormFieldUsing(fn (Select $select) => EnumSelectOptions::apply($select, StatusInscricao::class)),
                 SelectFilter::make('tribo_id')
                     ->multiple()
                     ->searchable()
@@ -81,8 +77,6 @@ class CampistaResource extends Resource
             ->groups([
                 Group::make('status')
                     ->label('Status'),
-                Group::make('forma_pagamento')
-                    ->label('Forma de Pagamento'),
                 Group::make('presenca')
                     ->label('Presença'),
                 Group::make('tribo.cor')
@@ -107,49 +101,6 @@ class CampistaResource extends Resource
 
                         return view('filament.invitation-link', ['url' => URL::temporarySignedRoute('family.invitation', now()->addDays(2), ['family' => $record, 'key' => $key])]);
                     }),
-                Action::make('Pago')
-                    ->action(fn (Campista $record, array $data) => FamilyRegistration::save($record, [
-                        'form_data' => Arr::only($data, ['comprovante_nome', 'comprovante']),
-                        'status' => StatusInscricao::Pago,
-                        'dia_pagamento' => now(),
-                        'forma_pagamento' => $data['forma_pagamento'],
-                        'observacoes' => $data['observacoes'],
-                    ]))
-                    ->visible(fn (Campista $record) => $record->status == StatusInscricao::Pendente && auth()->user()->can('update', $record))
-                    ->requiresConfirmation()
-                    ->fillForm(fn (Campista $record): array => [
-                        'observacoes' => $record->observacoes,
-                    ])
-                    ->form([
-                        Select::make('forma_pagamento')
-                            ->columnSpan(2)
-                            ->options(FormaPagamento::class)->required(),
-                        Textarea::make('observacoes')
-                            ->label('Observação')
-                            ->rows(5)
-                            ->columnSpan(2),
-                        TextInput::make('comprovante_nome')
-                            ->label('Nome Comprovante'),
-                        FileUpload::make('comprovante')
-                            ->placeholder('Tamanho max.: 2MB')
-                            ->hint('Tamanho máximo: 2MB')
-                            ->label('Documento')
-                            ->downloadable()
-                            ->openable()
-                            ->multiple()
-                            ->maxSize(2048)
-                            ->uploadingMessage('Carregando...')
-                            ->acceptedFileTypes(['application/pdf', 'image/*'])
-                            ->previewable(true)
-                            ->columnSpan(2),
-
-                    ])
-                    ->color('warning')
-                    ->iconButton()
-                    ->tooltip('Marcar como pago')
-                    ->icon('heroicon-s-credit-card')
-                    ->icon('heroicon-s-credit-card'),
-
                 Action::make('Presença')
                     ->action(fn (Campista $record) => $record->update([
                         'presenca' => true,
@@ -178,12 +129,7 @@ class CampistaResource extends Resource
 
                 Action::make('Cancelar')
                     ->authorize(fn (Campista $record) => auth()->user()->can('update', $record))
-                    ->action(function (Campista $record, array $data): void {
-                        $refund = (bool) ($data['estornar'] ?? false);
-                        abort_if($refund && ! auth()->user()->can('refund_family_registration'), 403);
-
-                        CancelFamilyRegistration::execute($record, $data['observacoes'], $refund);
-                    })
+                    ->action(fn (Campista $record, array $data) => CancelFamilyRegistration::execute($record, $data['observacoes'], false))
                     ->visible(fn (Campista $record) => $record->status !== StatusInscricao::Cancelado)
                     ->requiresConfirmation()
                     ->color('danger')
@@ -193,17 +139,13 @@ class CampistaResource extends Resource
                         'observacoes' => $record->observacoes,
                     ])
                     ->form([
-                        Toggle::make('estornar')->label('Registrar estorno da cobrança paga')
-                            ->visible(fn (Campista $record) => $record->status === StatusInscricao::Pago && auth()->user()->can('refund_family_registration'))
-                            ->default(false),
                         Textarea::make('observacoes')
                             ->label('Observação')
                             ->placeholder('Motivo do Cancelamento')
                             ->rows(5)
                             ->columnSpan(2),
                     ])
-                    ->icon('heroicon-s-arrow-left-on-rectangle')
-                    ->icon('heroicon-s-arrow-left-on-rectangle'),
+                    ->icon('heroicon-o-no-symbol'),
                 EditAction::make()
                     ->label('Editar'),
             ])

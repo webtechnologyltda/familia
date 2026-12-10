@@ -1,0 +1,92 @@
+.fi-panel-admin .fi-topbar-end > .panel-manual-trigger {
+    flex: none;
+    color: var(--pine);
+}
+
+#panel-manual .fi-modal-window {
+    overflow-anchor: none;
+}
+
+.panel-manual {
+    color: var(--pine);
+    font-size: .9375rem;
+    line-height: 1.65;
+    overflow-wrap: anywhere;
+}
+
+.panel-manual-title {
+    margin-block-end: .875rem;
+    font-size: clamp(1.375rem, 3vw, 1.75rem);
+    font-weight: 700;
+    line-height: 1.2;
+    text-wrap: balance;
+}
+
+.panel-manual-article :is(h1, h2, h3, h4) {
+    margin-block: 1.65rem .5rem;
+    font-weight: 700;
+    line-height: 1.3;
+    scroll-margin-block-start: .5rem;
+}
+
+.panel-manual-article :is(h1, h2) {
+    font-size: 1.16rem;
+}
+
+.panel-manual-article :is(p, ol, ul, blockquote, figure, .lr-table) {
+    margin-block: .65rem;
+}
+
+.panel-manual-article :is(ul, ol) {
+    padding-inline-start: 1.4rem;
+}
+
+.panel-manual-article ul {
+    list-style: disc;
+}
+
+.panel-manual-article ol {
+    list-style: decimal;
+}
+
+.panel-manual-article li + li {
+    margin-block-start: .3rem;
+}
+
+.panel-manual-article a {
+    font-weight: 650;
+    text-decoration: underline;
+    text-underline-offset: .16em;
+}
+
+.panel-manual-article :is(img, .lr-table, blockquote) {
+    max-inline-size: 100%;
+    border: 1px solid var(--rule);
+    border-radius: .5rem;
+}
+
+.panel-manual-article img {
+    display: block;
+    block-size: auto;
+    margin-block: 1rem;
+}
+
+.panel-manual-article .lr-table {
+    overflow-x: auto;
+}
+
+.panel-manual-article :is(th, td, blockquote) {
+    padding: .375rem .625rem;
+}
+
+.panel-manual-article tr + tr td {
+    border-block-start: 1px solid var(--rule);
+}
+
+.panel-manual-footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: .625rem 1rem;
+    inline-size: 100%;
+}

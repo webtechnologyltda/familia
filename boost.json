@@ -6,7 +6,8 @@
     "guidelines": false,
     "mcp": false,
     "packages": [
-        "filament/blueprint"
+        "filament/blueprint",
+        "larecipe/larecipe"
     ],
     "skills": [
         "infer-conventions",
@@ -14,6 +15,10 @@
         "laravel-best-practices",
         "testing-best-practices",
         "tailwindcss-development",
+        "larecipe-audit-docs",
+        "larecipe-update-docs",
+        "larecipe-upgrade-v2",
+        "larecipe-write-docs",
         "filament-security-audit",
         "planning-filament",
         "reviewing-filament-plans"

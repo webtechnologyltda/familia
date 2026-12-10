@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources;
 
+use App\Filament\Dashboard;
 use App\Filament\Resources\UserResource\Pages;
 use App\Models\User;
 use Filament\Actions\BulkActionGroup;
@@ -23,6 +24,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use STS\FilamentImpersonate\Actions\Impersonate;
 
 class UserResource extends Resource
 {
@@ -178,6 +180,11 @@ class UserResource extends Resource
             ])
             ->actions([
                 EditAction::make(),
+                Impersonate::make()
+                    ->label('Acessar como usuário')
+                    ->requiresConfirmation()
+                    ->redirectTo(fn (): string => Dashboard::getUrl(panel: 'admin'))
+                    ->backTo(fn (): string => self::getUrl('index', panel: 'admin')),
             ])
             ->bulkActions([
                 BulkActionGroup::make([

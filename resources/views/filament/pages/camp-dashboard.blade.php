@@ -23,6 +23,7 @@
                     @endforeach
                 </div>
             </section>
+            @include('filament.pages.partials.participant-profile')
         @endif
         {{ $this->content }}
     </div>

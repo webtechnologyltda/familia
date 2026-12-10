@@ -16,7 +16,7 @@ it('shows the existing dashboard and the seven additional registration charts', 
 
     $this->actingAs($organizer)->get('/admin')->assertOk()
         ->assertSeeTextInOrder([
-            'Resumo das inscrições', 'Situação das inscrições', 'Inscrições por cidade',
+            'Resumo das inscrições', 'Perfil dos participantes', 'Situação das inscrições', 'Inscrições por cidade', 'Gráfico', 'Mapa',
             'Inscrições por dia', 'Check-in das famílias', 'Distribuição por tribo',
             'Camisetas por tamanho', 'Integrantes por faixa etária',
             'Participação anterior em retiros', 'Paróquias e comunidades',
@@ -49,6 +49,82 @@ it('counts registrations by family and operational supplies and demographics by 
         ->and($distribution['shirts'])->toMatchArray(['2' => 1, 'XGG' => 1, 'Não informado' => 1])
         ->and($distribution['retreats'])->toMatchArray(['Primeira participação' => 1, 'Já participou' => 1, 'Não informado' => 1])
         ->and($distribution['communities'])->toMatchArray(['Não informada' => 2, 'Santa Luzia · Santa Luzia - Machados' => 1]);
+});
+
+it('groups registration origins by municipality without placing cities of uncertain origin', function () {
+    $registrations = [
+        ['Navegantes', 'SC', StatusInscricao::Pago],
+        [' navegantes ', 'Santa Catarina', StatusInscricao::Pendente],
+        ['Navegantes', null, StatusInscricao::Espera],
+        ['Sao Domingos', 'sc', StatusInscricao::Cancelado],
+        ['São Domingos', 'Goiás', StatusInscricao::Pendente],
+        ['São Domingos', null, StatusInscricao::Pendente],
+        [null, 'SC', StatusInscricao::Pendente],
+    ];
+    foreach ($registrations as [$city, $state, $status]) {
+        Campista::create([
+            'nome' => 'Família',
+            'status' => $status,
+            'form_data' => [
+                'cidade' => $city,
+                'estado' => $state,
+                'rua' => 'Rua da inscrição',
+                'familiares' => [['nome' => 'Primeiro'], ['nome' => 'Segundo']],
+            ],
+        ]);
+    }
+
+    $origins = app(FamilyDashboardData::class)->registrationOrigins();
+    $mapped = collect($origins['cities'])->filter(fn (array $city): bool => $city['lat'] !== null)->values();
+
+    expect($origins['unmapped'])->toBe(2)
+        ->and(array_sum(array_column($origins['cities'], 'total')))->toBe(7)
+        ->and($mapped->pluck('total')->all())->toBe([3, 1, 1])
+        ->and($mapped->first())->toBe(['city' => 'Navegantes', 'state' => 'SC', 'total' => 3, 'lat' => -26.9005, 'lng' => -48.6549])
+        ->and($mapped->where('city', 'São Domingos')->pluck('state')->all())->toBe(['GO', 'SC'])
+        ->and(json_encode($origins))->not->toContain('Rua da inscrição');
+});
+
+it('describes the population of active family rosters', function () {
+    $family = fn (StatusInscricao $status, array $members) => Campista::create([
+        'nome' => 'Família',
+        'status' => $status,
+        'form_data' => ['sexo' => 'M', 'familiares' => $members],
+    ]);
+    $family(StatusInscricao::Pago, [
+        ['data_nascimento' => today()->subYearsNoOverflow(10)->toDateString(), 'sexo' => 'F'],
+        ['Idade' => '11', 'sexo' => 'M'],
+        ['idade' => 17, 'sexo' => ' feminino '],
+        ['data_nascimento' => today()->subYearsNoOverflow(18)->toDateString(), 'sexo' => 'masculino'],
+    ]);
+    $family(StatusInscricao::Pendente, [['nome' => 'Cadastro antigo'], null]);
+    $family(StatusInscricao::Pago, []);
+    $family(StatusInscricao::Cancelado, [['idade' => 0, 'sexo' => 'F']]);
+    $family(StatusInscricao::Espera, [['idade' => 40, 'sexo' => 'M']]);
+
+    expect(app(FamilyDashboardData::class)->population())->toMatchArray([
+        'participants' => 5,
+        'families' => 2,
+        'without_roster' => 1,
+        'family_sizes' => [1 => 1, 4 => 1],
+        'average' => 2.5,
+        'children' => 1,
+        'adolescents' => 2,
+        'adults' => 1,
+        'unknown_age' => 1,
+        'men' => 2,
+        'women' => 2,
+        'unknown_gender' => 1,
+        'age_limit' => 10,
+    ]);
+
+    $organizer = User::factory()->create();
+    $organizer->assignRole(Role::findByName('Super Administrador'));
+
+    $this->actingAs($organizer)->get('/admin')->assertOk()
+        ->assertSeeTextInOrder(['Total de participantes', '5', 'Média de integrantes por família', '2,5'])
+        ->assertSeeText('A tarifa infantil vale até 10 anos.')
+        ->assertSeeText('inscrição sem integrantes cadastrados ficou fora da média e do gráfico de tamanho.');
 });
 
 it('restricts registration charts to users allowed to view families', function () {

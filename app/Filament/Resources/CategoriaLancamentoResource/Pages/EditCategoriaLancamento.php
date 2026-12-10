@@ -18,7 +18,7 @@ class EditCategoriaLancamento extends EditRecord
     {
         return [
             DeleteAction::make()
-                ->visible(fn (): bool => ! $this->record->isSystemDefault() && ! \App\Models\Lancamento::withCategories([$this->record->id])->exists()),
+                ->modalDescription('Os lançamentos e itens vinculados serão mantidos sem esta categoria.'),
         ];
     }
 

@@ -36,10 +36,10 @@ enum StatusInscricao: int implements HasColor, HasIcon, HasLabel
     public function getIcon(): ?string
     {
         return match ($this) {
-            self::Espera => 'heroicon-o-clock',
-            self::Pendente => 'heroicon-o-clock',
-            self::Pago => 'heroicon-o-document-text',
-            self::Cancelado => 'heroicon-o-document-text'
+            self::Pendente => 'heroicon-s-clock',
+            self::Pago => 'heroicon-s-check-circle',
+            self::Espera => 'heroicon-s-queue-list',
+            self::Cancelado => 'heroicon-s-x-circle',
         };
     }
 }

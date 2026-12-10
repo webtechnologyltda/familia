@@ -2,19 +2,24 @@
 
 use App\Actions\AllocateFamilyPayment;
 use App\Actions\CancelFamilyRegistration;
+use App\Actions\RegisterLedgerPayment;
 use App\Actions\Reports\EnsureReportExportAction;
 use App\Enums\FormaPagamento;
 use App\Enums\StatusInscricao;
 use App\Enums\StatusLacamento;
+use App\Filament\Resources\GrupoEquipeTrabalhos\Pages\EditGrupoEquipeTrabalho;
+use App\Filament\Resources\GrupoEquipeTrabalhos\RelationManagers\EquipeTrabalhosRelationManager;
 use App\Livewire\CampistaForm;
 use App\Models\Campista;
 use App\Models\EquipeTrabalho;
+use App\Models\GrupoEquipeTrabalho;
 use App\Models\Lancamento;
 use App\Models\Tribo;
 use App\Models\User;
 use App\Settings\GeneralSettings;
 use App\Support\FamilyRegistration;
 use App\Support\Reports\FamilyReportType;
+use Filament\Actions\Testing\TestAction;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
@@ -62,7 +67,7 @@ it('submits two relatives from the public form and charges once per family', fun
             'form_data' => [
                 'paroquia' => '0', 'comunidade' => '0',
                 'familiares' => [$member, array_replace($member, [
-                    'ja_participou_retiro' => '0', 'nome' => 'João Silva', 'data_nascimento' => $childBirthDate, 'parentesco' => 'Filhos',
+                    'ja_participou_retiro' => '0', 'nome' => 'João Silva', 'data_nascimento' => $childBirthDate, 'parentesco' => 'Filhos', 'sexo' => 'M',
                     'toma_remedio' => '1', 'remedio' => 'Medicamento A às 10h',
                     'medicamento_controlado' => '1', 'tem_recomendacao' => '1',
                 ])],
@@ -79,6 +84,9 @@ it('submits two relatives from the public form and charges once per family', fun
     $form->set('data.'.$path.'.data_nascimento', today()->addDay()->toDateString())
         ->call('submitForm')->assertHasFormErrors([$path.'.data_nascimento'])
         ->set('data.'.$path.'.data_nascimento', $childBirthDate);
+    $form->set('data.'.$path.'.sexo', 'valor inválido')
+        ->call('submitForm')->assertHasFormErrors([$path.'.sexo'])
+        ->set('data.'.$path.'.sexo', 'M');
     $form->call('submitForm')->assertHasFormErrors([
         $path.'.medicamento_controlado_observacao', $path.'.recomendacao',
     ])->set('data.'.$path.'.medicamento_controlado_observacao', 'Orientação A')
@@ -90,6 +98,8 @@ it('submits two relatives from the public form and charges once per family', fun
     expect((string) $registration['paroquia'])->toBe('0')->and((string) $registration['comunidade'])->toBe('0');
     $members = array_values($registration['familiares']);
     expect($members)->toHaveCount(2)
+        ->and($members[0]['sexo'] ?? null)->toBeNull()
+        ->and($members[1]['sexo'])->toBe('M')
         ->and($members[0]['retiros_acampamentos'])->toBe('Retiro de jovens e acampamento de famílias')
         ->and($members[1])->not->toHaveKey('retiros_acampamentos')
         ->and($members[1]['medicamento_controlado_observacao'])->toBe('Orientação A')
@@ -130,8 +140,10 @@ it('redeems a signed invitation only once for the entire family', function () {
 });
 
 it('records the refund once and preserves the original receipt', function () {
+    $this->actingAs(User::factory()->create()->assignRole('Super Administrador'));
     $family = FamilyRegistration::save(new Campista, ['nome' => 'Lima', 'form_data' => ['familiares' => [['nome' => 'Rui']]]]);
-    FamilyRegistration::save($family, ['status' => StatusInscricao::Pago, 'forma_pagamento' => FormaPagamento::Pix]);
+    $charge = Lancamento::sole();
+    RegisterLedgerPayment::execute($charge, $charge->valor, FormaPagamento::Pix);
     CancelFamilyRegistration::execute($family, 'Desistência', true);
     CancelFamilyRegistration::execute($family, 'Desistência', true);
     expect(Lancamento::count())->toBe(2)->and((int) Lancamento::sum('valor'))->toBe(0);
@@ -151,6 +163,7 @@ it('renders existing family, tribe and team records', function () {
 });
 
 it('allocates one payment across families and preserves partial receipts during edits', function () {
+    $this->actingAs(User::factory()->create()->assignRole('Super Administrador'));
     $data = ['nome' => 'Lima', 'form_data' => ['familiares' => [['nome' => 'Ana']]]];
     $first = FamilyRegistration::save(new Campista, $data);
     $second = FamilyRegistration::save(new Campista, array_replace($data, ['nome' => 'Silva']));
@@ -181,6 +194,26 @@ it('preserves the pending charge when only the family contact changes', function
     $settings->save();
     FamilyRegistration::save($family, ['form_data' => ['telefone_contato' => '123456789']]);
     expect(Lancamento::sole()->valor)->toBe($original);
+});
+
+it('charges the configured team rate for every member when linking the team to an external group', function () {
+    $this->actingAs(User::factory()->create()->assignRole('Super Administrador'));
+    app(GeneralSettings::class)->fill(['valor_equipe_interna' => 7050, 'valor_equipe_externa' => 9200])->save();
+    $team = FamilyRegistration::save(new EquipeTrabalho, [
+        'nome' => 'Souza',
+        'form_data' => ['familiares' => [['nome' => 'Ana'], ['nome' => 'João']]],
+    ]);
+    $group = GrupoEquipeTrabalho::create(['nome' => 'Equipe externa', 'is_equipe_externa' => true]);
+    expect(Lancamento::sole()->valor)->toBe(14100);
+
+    Livewire\Livewire::test(EquipeTrabalhosRelationManager::class, [
+        'ownerRecord' => $group,
+        'pageClass' => EditGrupoEquipeTrabalho::class,
+    ])->callAction(TestAction::make('associate')->table(), data: ['recordId' => $team->id])
+        ->assertHasNoFormErrors();
+
+    expect($team->refresh()->grupoEquipeTrabalho->is($group))->toBeTrue()
+        ->and(Lancamento::sole()->valor)->toBe(18400);
 });
 
 it('validates the public family photo format and its extension', function (string $filename, string $mime, bool $accepted) {

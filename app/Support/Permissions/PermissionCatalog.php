@@ -28,12 +28,12 @@ final class PermissionCatalog
         }
         $groups['Famílias'] += [
             'updateTribo_campista' => 'Alterar a tribo pela lista de famílias',
-            'export_campista' => 'Exportar famílias e acessar todos os modelos de relatório',
+            'export_campista' => 'Exportar famílias (administradores)',
             'audit_campista' => 'Consultar histórico da inscrição',
             'restoreAudit_campista' => 'Restaurar dados do histórico',
         ];
         $groups['Equipe de trabalho'] += [
-            'export_equipe_trabalho' => 'Exportar integrantes',
+            'export_equipe_trabalho' => 'Exportar integrantes (administradores)',
             'update_equipe_trabalho' => 'Vincular integrante ao grupo da equipe',
         ];
         $groups['Grupos da equipe'] += [

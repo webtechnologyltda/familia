@@ -6,9 +6,15 @@ use App\Enums\ReportExportStatus;
 use App\Jobs\GenerateReportExport;
 use App\Models\ReportExport;
 use App\Models\User;
+use App\Support\RegistrationExports\QueuedRegistrationExport;
 use App\Support\Reports\FamilyReportType;
+use App\Support\Reports\QueuedFinancialExport;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use JsonException;
+use Throwable;
 
 class EnsureReportExportAction
 {
@@ -17,11 +23,44 @@ class EnsureReportExportAction
     /**
      * @param  array<string, mixed>  $filters
      */
-    public function execute(User $user, FamilyReportType $type, array $filters): ReportExport
+    public function execute(User $user, FamilyReportType $type, array $filters, bool $background = false): ReportExport
     {
-        $normalizedFilters = $this->normalizedFilters($filters, $type);
-        $filtersHash = $this->filtersHash($normalizedFilters);
+        abort_unless($type->exportOptionsAreAllowed($user, $filters), 403);
+        abort_if(isset($filters[QueuedRegistrationExport::FILTER_KEY]) || isset($filters[QueuedFinancialExport::FILTER_KEY]), 403);
 
+        if ($type === FamilyReportType::Families) {
+            $filters['include_health'] = FamilyReportType::includes($filters, 'include_health');
+            $filters['include_payments'] = FamilyReportType::includes($filters, 'include_payments');
+        }
+
+        $filters = $this->normalizedFilters($filters, $type);
+
+        return $this->enqueue($user, $type, $filters, $this->reportHtml->filenameFor($type, $filters), $background);
+    }
+
+    public function executeRegistration(User $user, string $format, array $columns, ?Collection $records = null, array $filters = []): ReportExport
+    {
+        $filters = QueuedRegistrationExport::filters($user, $format, $columns, $records, $filters);
+        $name = $records?->count() === 1 ? 'inscricao-'.$records->first()->getKey() : 'inscricoes';
+
+        return $this->enqueue($user, FamilyReportType::Families, $filters, $name.'.'.$format, background: true, fresh: true);
+    }
+
+    public function executeFinancial(User $user, Collection $records): ReportExport
+    {
+        return $this->enqueue(
+            $user,
+            FamilyReportType::Closure,
+            QueuedFinancialExport::filters($user, $records),
+            'lancamentos.csv',
+            background: true,
+            fresh: true,
+        );
+    }
+
+    private function enqueue(User $user, FamilyReportType $type, array $filters, string $filename, bool $background, bool $fresh = false): ReportExport
+    {
+        $filtersHash = $this->filtersHash($fresh ? $filters + ['_request' => (string) Str::uuid()] : $filters);
         $export = ReportExport::query()->firstOrCreate(
             [
                 'user_id' => $user->id,
@@ -30,9 +69,9 @@ class EnsureReportExportAction
             ],
             [
                 'status' => ReportExportStatus::Pending,
-                'filters' => $normalizedFilters,
+                'filters' => $filters,
                 'disk' => 'local',
-                'filename' => $this->reportHtml->filenameFor($type, $normalizedFilters),
+                'filename' => $filename,
                 'progress_current' => 0,
                 'progress_total' => 100,
                 'progress_message' => 'Na fila para geração.',
@@ -63,15 +102,33 @@ class EnsureReportExportAction
         }
 
         if ($shouldDispatch) {
-            $pendingDispatch = GenerateReportExport::dispatch($export->id)
-                ->onQueue((string) config('reports.exports.queue', 'default'));
+            $job = (new GenerateReportExport($export->id))
+                ->onConnection($this->queueConnection($background))
+                ->onQueue((string) config('reports.exports.queue', 'default'))
+                ->afterCommit();
 
-            if (filled($connection = config('reports.exports.queue_connection'))) {
-                $pendingDispatch->onConnection((string) $connection);
+            try {
+                Bus::dispatch($job);
+            } catch (Throwable $exception) {
+                if (! $background) {
+                    throw $exception;
+                }
+
+                $job->failed($exception);
             }
         }
 
         return $export->refresh();
+    }
+
+    private function queueConnection(bool $background): string
+    {
+        $connection = (string) (config('reports.exports.queue_connection') ?: config('queue.default'));
+        if ($background && in_array(config('queue.connections.'.$connection.'.driver'), ['sync', 'null'], true)) {
+            return 'database';
+        }
+
+        return $connection;
     }
 
     private function needsRegeneration(ReportExport $export): bool
@@ -138,7 +195,9 @@ class EnsureReportExportAction
     {
         $versions = config('reports.exports.template_versions', []);
 
-        return (string) ($versions[$type->value] ?? '3');
+        $default = in_array($type, [FamilyReportType::Payments, FamilyReportType::Debts], true) ? '4' : '3';
+
+        return (string) ($versions[$type->value] ?? $default);
     }
 
     /**
@@ -155,6 +214,6 @@ class EnsureReportExportAction
 
     private function filePathFor(ReportExport $export, FamilyReportType $type): string
     {
-        return 'report-exports/user-'.$export->user_id.'/'.$export->id.'-'.$type->value.'.html';
+        return 'report-exports/user-'.$export->user_id.'/'.$export->id.'-'.$type->value.'.'.pathinfo($export->filename, PATHINFO_EXTENSION);
     }
 }

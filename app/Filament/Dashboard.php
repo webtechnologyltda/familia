@@ -9,6 +9,8 @@ use App\Filament\Widgets\FamilyRegistrationChart;
 use App\Filament\Widgets\InscriptionsByCityChart;
 use App\Filament\Widgets\VlvFormDataChart;
 use App\Models\Campista;
+use App\Settings\GeneralSettings;
+use App\Support\Dashboard\FamilyDashboardData;
 use Filament\Pages\Dashboard as FilamentDashboard;
 use Illuminate\Contracts\View\View;
 
@@ -64,6 +66,8 @@ class Dashboard extends FilamentDashboard
             'showRegistrations' => true,
             'total' => $counts->sum(),
             'statuses' => $statuses,
+            'population' => app(FamilyDashboardData::class)->population(),
+            'childPricingAgeLimit' => app(GeneralSettings::class)->idade_maxima_valor_infantil,
         ];
     }
 }

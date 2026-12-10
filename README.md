@@ -28,6 +28,17 @@ php artisan db:seed --class=PermissionSeeder --force
 
 A migração provisiona os perfis Super Administrador, Administrador, Financeiro, Enfermaria e Usuário Comum. O seeder garante que os perfis padrão estejam presentes a cada deploy e preserva as permissões configuradas nos perfis existentes.
 
+## Tecnologia e monitoramento
+
+Para liberar o grupo **Tecnologia e Monitoramento**, inclua os IDs das contas autorizadas em `MONITORING_ACCESS_USER_IDS` no `.env` do ambiente. Separe os IDs por vírgulas, por exemplo `MONITORING_ACCESS_USER_IDS=12,34`. O ID é o número na URL de edição da conta em **Usuários**. Cada conta precisa ter acesso ao painel. Com a lista vazia, o grupo fica oculto e as URLs ficam protegidas para todos os usuários, inclusive Super Administradores. Se o ambiente usa cache de configuração, recarregue-o com `php artisan config:cache`.
+
+- **Pulse** acompanha requisições, consultas e jobs lentos, filas, cache e uso de CPU, memória e disco.
+- **Horizon** supervisiona os jobs enviados à fila Redis. O agendador registra as métricas a cada cinco minutos.
+- **Exceções** mostra os erros reportados pelo Laravel com arquivo, linha e pilha de execução.
+- **Logs da aplicação** permite consultar os arquivos em `storage/logs`. Em produção, inclua `single` ou `daily` em `LOG_STACK` quando usar o canal `stack`.
+
+O Lerd executa `horizon`, `pulse:check` e o agendador. Nos demais ambientes, configure `QUEUE_CONNECTION=redis` e supervisione os processos `php artisan horizon`, `php artisan pulse:check` e `php artisan schedule:work` (ou agende `schedule:run` a cada minuto). Use o Horizon como consumidor da fila Redis padrão.
+
 ## Inscrições
 
 Em **Configurações Gerais**, a organização define o limite total de participantes, os valores por pessoa, a liberação das inscrições e os links restritos. Quando faltam vagas para a família inteira, a inscrição entra na lista de espera. A equipe pode gerar um convite de 48 horas para a família confirmar. A confirmação verifica as vagas novamente e gera a cobrança em uma única transação.
@@ -35,3 +46,11 @@ Em **Configurações Gerais**, a organização define o limite total de particip
 O vínculo entre inscrição e lançamento financeiro é gravado para as novas cobranças. Lançamentos históricos sem identificador de inscrição continuam disponíveis no financeiro. Nenhuma associação é inferida pelo sobrenome.
 
 `lerd pest` roda os testes com SQLite em memória.
+
+## Manual do painel
+
+O manual do LaRecipe abre em `/admin/ajuda` após o login no painel. O ícone de interrogação do painel abre o guia da tela em um painel lateral. Os artigos e as capturas com dados fictícios ficam em `docs/`, e o mapa de atalhos em `app/Support/Manual/PanelManual.php`.
+
+Ao mudar um fluxo do painel, revise os passos, as imagens e as âncoras dos guias relacionados. Rode `lerd artisan larecipe:validate` para verificar o conteúdo e a navegação.
+
+O MCP local está configurado para Codex em `.codex/config.toml` e inicia com `php artisan larecipe:mcp`. Na máquina de desenvolvimento, `lerd artisan boost:update --no-discover` instala as quatro skills do LaRecipe no diretório de skills do agente.

@@ -15,10 +15,17 @@ class LancamentoItem extends Model implements Auditable
 
     public $timestamps = false;
 
-    protected $fillable = ['nome', 'valor', 'categoria_lancamento_id'];
+    protected $fillable = ['nome', 'valor', 'categoria_lancamento_id', 'campista_id'];
+
+    protected $casts = ['valor' => 'integer', 'valor_original' => 'integer'];
 
     public function categoria(): BelongsTo
     {
         return $this->belongsTo(CategoriaLancamento::class, 'categoria_lancamento_id');
+    }
+
+    public function campista(): BelongsTo
+    {
+        return $this->belongsTo(Campista::class);
     }
 }

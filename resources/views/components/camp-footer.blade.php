@@ -1,7 +1,7 @@
 <footer class="camp-footer"><div class="camp-wrap">
     <div><strong>Paróquia São Domingos de Gusmão e Nossa Senhora do Carmo</strong>
         <address>Endereço da paróquia · <a href="https://www.google.com/maps/search/?api=1&amp;query=Par%C3%B3quia+S%C3%A3o+Domingos+de+Gusm%C3%A3o+Navegantes">R. José Francisco Laurindo, 944 · São Domingos · Navegantes, SC · 88370-603</a></address>
-        <a href="tel:+554733428987">(47) 3342-8987</a> · <a href="mailto:paroquiasaodomingos.carmo@gmail.com">paroquiasaodomingos.carmo@gmail.com</a>
+        <x-whatsapp-phones :phones="['(47) 3342-8987']" /> · <a href="mailto:paroquiasaodomingos.carmo@gmail.com">paroquiasaodomingos.carmo@gmail.com</a>
     </div>
     <nav class="camp-legal-links" aria-label="Documentos"><a href="{{ route('termos-inscricao') }}">Termo de inscrição</a>
         <a href="{{ route('politica-privacidade') }}">Política de privacidade</a>

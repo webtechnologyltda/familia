@@ -1,5 +1,5 @@
 <x-filament-panels::page>
-    <x-filament::section heading="Central de impressão" description="Escolha o modelo para consultar os dados atuais ou gerar um arquivo HTML.">
+    <x-filament::section heading="Central de relatórios">
         <div class="family-report-controls">
             <div>
                 <label for="report">Modelo de relatório</label>
@@ -18,12 +18,10 @@
                 </div>
             @endif
             <div class="family-report-actions" wire:loading.remove wire:target="report,tribes,attendance">
-                <x-filament::button tag="a" :href="route('admin.reports.preview', ['type' => $selected] + $filters)" icon="heroicon-o-printer">
-                    Abrir prévia e imprimir
+                <x-filament::button tag="a" :href="route('admin.reports.preview', ['type' => $selected] + $filters)" :icon="$canPrintPreview ? 'heroicon-o-printer' : 'heroicon-o-eye'" color="blue">
+                    {{ $canPrintPreview ? 'Abrir prévia e imprimir' : 'Consultar prévia' }}
                 </x-filament::button>
-                <x-filament::button color="gray" wire:click="export" wire:loading.attr="disabled" icon="heroicon-o-arrow-down-tray">
-                    Gerar arquivo
-                </x-filament::button>
+                {{ $this->generateReportAction }}
             </div>
         </div>
     </x-filament::section>

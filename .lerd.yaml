@@ -7,7 +7,14 @@ services:
   - mysql
   - redis
 workers:
-  - queue
+  - horizon
+  - pulse
   - schedule
   - vite
+custom_workers:
+  pulse:
+    label: Laravel Pulse
+    command: php artisan pulse:check
+    check:
+      composer: laravel/pulse
 app_url: https://familias.test

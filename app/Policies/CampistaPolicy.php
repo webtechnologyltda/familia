@@ -2,8 +2,9 @@
 
 namespace App\Policies;
 
-use App\Models\User;
+use App\Enums\RoleEnum;
 use App\Models\Campista;
+use App\Models\User;
 use Illuminate\Auth\Access\HandlesAuthorization;
 
 class CampistaPolicy
@@ -15,7 +16,7 @@ class CampistaPolicy
      */
     public function viewAny(User $user): bool
     {
-        return $user->can('view_any_campista');
+        return $user->hasRole(RoleEnum::Financeiro->getLabel(), 'web') || $user->can('view_any_campista');
     }
 
     /**
@@ -23,7 +24,7 @@ class CampistaPolicy
      */
     public function view(User $user, Campista $campista): bool
     {
-        return $user->can('view_campista');
+        return $user->hasRole(RoleEnum::Financeiro->getLabel(), 'web') || $user->can('view_campista');
     }
 
     /**
@@ -47,7 +48,7 @@ class CampistaPolicy
      */
     public function delete(User $user, Campista $campista): bool
     {
-        return $user->can('delete_campista');
+        return $user->isSuperAdmin();
     }
 
     /**
@@ -122,6 +123,6 @@ class CampistaPolicy
      */
     public function export(User $user): bool
     {
-        return $user->can('export_campista');
+        return $user->canExportRegistrations() && $user->can('export_campista');
     }
 }

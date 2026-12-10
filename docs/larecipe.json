@@ -1,0 +1,11 @@
+{
+  "$schema": "https://larecipe.saleem.dev/schemas/3.x/larecipe.json",
+  "name": "Manual do Acampamento de Família",
+  "description": "Passo a passo para usar o painel do Acampamento de Família.",
+  "favicon": "/img/camp-shield.png",
+  "logo": "/img/camp-shield.png",
+  "locales": [{ "code": "pt-BR", "label": "Português", "default": true }],
+  "theme": { "accent": "#173d32", "radius": "soft", "mode": "light" },
+  "navbar": { "cta": { "label": "Voltar ao painel", "href": "/admin" } },
+  "provenance": false
+}

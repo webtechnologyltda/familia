@@ -7,8 +7,10 @@ use App\Enums\CardReconciliationMode;
 use App\Enums\FormaPagamento;
 use App\Enums\StatusLacamento;
 use App\Enums\TipoLacamento;
+use App\Models\Lancamento;
 use BackedEnum;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 
 class FinancialDashboardFilters
 {
@@ -30,11 +32,28 @@ class FinancialDashboardFilters
      */
     public static function statusValues(array $filters): array
     {
-        $statuses = self::integerList($filters['status'] ?? []);
+        $statuses = self::integerList($filters['status'] ?? [], StatusLacamento::class);
 
         return $statuses === []
-            ? [StatusLacamento::Pago->value]
+            ? [StatusLacamento::Pago->value, StatusLacamento::Parcial->value]
             : $statuses;
+    }
+
+    /** @param Builder<Lancamento> $query */
+    public static function applySettlementStatuses(Builder $query, array $filters, bool $includePaidFragments = false): Builder
+    {
+        $statuses = self::statusValues($filters);
+        $matching = Lancamento::query()->select('lancamentos.id')
+            ->whereNull('lancamentos.cobranca_de')
+            ->withSettlementStatuses($statuses);
+
+        return $query->where(fn (Builder $entries) => $entries
+            ->whereIn('lancamentos.id', $matching)
+            ->orWhereIn('lancamentos.cobranca_de', $matching)
+            ->when($includePaidFragments && in_array(StatusLacamento::Pago->value, $statuses, true),
+                fn (Builder $entries) => $entries->orWhere(fn (Builder $paid) => $paid
+                    ->whereNotNull('lancamentos.cobranca_de')
+                    ->where('lancamentos.status', StatusLacamento::Pago))));
     }
 
     /**

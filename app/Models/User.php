@@ -4,6 +4,7 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Enums\RoleEnum;
+use Filament\Facades\Filament;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Models\Contracts\HasAvatar;
 use Filament\Panel;
@@ -59,6 +60,7 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, Auditable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'registration_export_columns' => 'array',
         ];
     }
 
@@ -79,7 +81,17 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, Auditable
 
     public function canAccessPanel(Panel $panel): bool
     {
-        return $this->roles()->exists();
+        return $this->relationLoaded('roles') ? $this->roles->isNotEmpty() : $this->roles()->exists();
+    }
+
+    public function canImpersonate(): bool
+    {
+        return $this->isSuperAdmin();
+    }
+
+    public function canBeImpersonated(): bool
+    {
+        return ! $this->isSuperAdmin() && $this->canAccessPanel(Filament::getPanel('admin'));
     }
 
     public function hasPermission(Permission $permission)
@@ -106,5 +118,15 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, Auditable
     public function isSuperAdmin()
     {
         return $this->hasRole(RoleEnum::SuperAdministrador->getLabel());
+    }
+
+    public function canManagePayments(): bool
+    {
+        return $this->hasRole([RoleEnum::Financeiro->getLabel(), RoleEnum::SuperAdministrador->getLabel()], 'web');
+    }
+
+    public function canExportRegistrations(): bool
+    {
+        return $this->hasRole([RoleEnum::Administrador->getLabel(), RoleEnum::SuperAdministrador->getLabel()], 'web');
     }
 }

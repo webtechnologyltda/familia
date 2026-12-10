@@ -29,6 +29,6 @@ class RolePolicy
 
     public function delete(User $user, Role $role): bool
     {
-        return $this->create($user) && ! $role->isSystem() && ! $role->users()->exists();
+        return $user->isSuperAdmin() && ! $role->isSystem();
     }
 }

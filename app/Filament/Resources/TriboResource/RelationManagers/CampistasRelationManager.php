@@ -3,15 +3,21 @@
 namespace App\Filament\Resources\TriboResource\RelationManagers;
 
 use App\Filament\Resources\CampistaResource;
+use App\Filament\Resources\TriboResource\Tables\FamilySelectionTable;
 use App\Models\Campista;
 use App\Models\Tribo;
+use App\Filament\Tables\Columns\RegistrationPhonesColumn;
 use Filament\Actions\Action;
+use Filament\Forms\Components\TableSelect;
 use Filament\Resources\RelationManagers\RelationManager;
+use Filament\Support\Enums\Width;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Validator;
 
 class CampistasRelationManager extends RelationManager
 {
@@ -70,13 +76,12 @@ class CampistasRelationManager extends RelationManager
                     ->searchable()
                     ->sortable(),
 
-                TextColumn::make('form_data.telefone_contato')
-                    ->label('Telefone')
+                RegistrationPhonesColumn::make('telefones')
                     ->visibleFrom('lg'),
 
-                TextColumn::make('status')
-                    ->badge()
+                IconColumn::make('status')
                     ->alignCenter()
+                    ->tooltip(fn ($state) => $state?->getLabel())
                     ->label('Status'),
 
                 TextColumn::make('forma_pagamento')
@@ -92,7 +97,7 @@ class CampistasRelationManager extends RelationManager
                     ->visibleFrom('md'),
             ])
             ->filters([])
-            ->headerActions([])
+            ->headerActions([$this->associateFamiliesAction()])
             ->actions([
                 Action::make('view')
                     ->label('Visualizar inscrição')
@@ -105,5 +110,54 @@ class CampistasRelationManager extends RelationManager
             ->emptyStateHeading('Nenhum campista nesta tribo')
             ->emptyStateDescription('Campistas aparecem aqui quando a inscrição está vinculada a esta tribo.')
             ->defaultSort('nome');
+    }
+
+    private function associateFamiliesAction(): Action
+    {
+        return Action::make('associateFamilies')
+            ->label('Vincular famílias')
+            ->icon('heroicon-o-user-plus')
+            ->authorize(fn (): bool => ! $this->isReadOnly()
+                && Gate::allows('update', $this->getOwnerRecord())
+                && CampistaResource::canViewAny()
+                && Gate::any(['update_campista', 'updateTribo_campista']))
+            ->modalHeading('Vincular famílias à tribo')
+            ->modalDescription('Famílias selecionadas que já têm outra tribo serão transferidas.')
+            ->modalWidth(Width::FourExtraLarge)
+            ->modalSubmitActionLabel('Vincular selecionadas')
+            ->schema([
+                TableSelect::make('familyIds')
+                    ->label('Famílias')
+                    ->hiddenLabel()
+                    ->tableConfiguration(FamilySelectionTable::class)
+                    ->tableArguments(fn (): array => ['tribeId' => $this->getOwnerRecord()->getKey()])
+                    ->multiple()
+                    ->default([])
+                    ->required(),
+            ])
+            ->databaseTransaction()
+            ->successNotificationTitle('Famílias vinculadas à tribo')
+            ->action(function (array $data): void {
+                $validated = Validator::make($data, [
+                    'familyIds' => ['required', 'array', 'list'],
+                    'familyIds.*' => ['required', 'integer', 'distinct', 'min:1'],
+                ])->validate();
+                $tribe = Tribo::query()->lockForUpdate()->findOrFail($this->getOwnerRecord()->getKey());
+                Gate::authorize('update', $tribe);
+                $families = CampistaResource::getEloquentQuery()
+                    ->whereKey($validated['familyIds'])
+                    ->orderBy('id')
+                    ->lockForUpdate()
+                    ->get();
+                abort_unless($families->count() === count($validated['familyIds']), 404);
+
+                foreach ($families as $family) {
+                    abort_unless(Gate::allows('update', $family) || Gate::allows('updateTribo_campista'), 403);
+                    $family->tribo()->associate($tribe);
+                    if ($family->isDirty('tribo_id')) {
+                        $family->save();
+                    }
+                }
+            });
     }
 }

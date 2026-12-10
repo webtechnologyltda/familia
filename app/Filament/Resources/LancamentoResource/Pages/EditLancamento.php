@@ -2,34 +2,40 @@
 
 namespace App\Filament\Resources\LancamentoResource\Pages;
 
+use App\Filament\Actions\DeleteLedgerEntry;
 use App\Filament\Resources\LancamentoResource;
 use App\Support\Financeiro\LedgerItems;
-use Filament\Actions;
 use Filament\Resources\Pages\EditRecord;
 use Illuminate\Database\Eloquent\Model;
 
 class EditLancamento extends EditRecord
 {
-    use Concerns\HasLancamentoHelpAction;
-
     protected static string $resource = LancamentoResource::class;
+
+    protected ?bool $hasDatabaseTransactions = true;
+
+    protected function authorizeAccess(): void
+    {
+        parent::authorizeAccess();
+
+        $this->getRecord()->loadMissing('payments');
+    }
 
     protected function getHeaderActions(): array
     {
         return [
-            $this->lancamentoHelpAction(),
-            Actions\DeleteAction::make()->visible(fn () => ! $this->record->registration_id && ! $this->record->estorno_de && ! $this->record->cobranca_de),
+            DeleteLedgerEntry::make(),
         ];
     }
 
-    protected ?bool $hasDatabaseTransactions = true;
-
     protected function mutateFormDataBeforeFill(array $data): array
     {
+        $data['valor'] = $this->record->totalAmount();
         $data['items'] = $this->record->items->map(fn ($item) => [
             'nome' => $item->nome,
             'categoria_lancamento_id' => $item->categoria_lancamento_id,
-            'valor' => $item->valor,
+            'campista_id' => $item->campista_id,
+            'valor' => $item->valor_original ?? $item->valor,
         ])->all();
 
         return $data;

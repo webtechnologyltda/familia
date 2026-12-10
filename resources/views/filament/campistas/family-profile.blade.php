@@ -1,53 +1,27 @@
 @php
+    use App\Enums\PresencaInscricao;
     use App\Support\Campistas\ParishCommunityLabels;
+    use App\Support\Contact\WhatsApp;
+    use App\Support\Financeiro\BRL;
+    use App\Support\Tribes\TribeColor;
     $data = ParishCommunityLabels::familyParticipation($family->form_data ?? []);
     $members = collect($data['familiares'] ?? [])->filter(fn ($member) => is_array($member));
-    $phones = array_unique(array_filter([
-        $data['telefone_contato'] ?? $data['telefone_campista'] ?? null,
-        $data['telefone_contato1'] ?? $data['telefone_reponsavel'] ?? null,
-    ]));
+    $phones = WhatsApp::registrationPhones($data);
     $address = collect(['rua', 'numero', 'bairro', 'cidade', 'estado', 'cep'])->map(fn ($key) => $data[$key] ?? null)->filter(fn ($value) => filled($value))->implode(', ');
+    $attendance = PresencaInscricao::from((int) (bool) $family->presenca);
     $answer = fn ($value) => match ($value) {
         true, 1, '1' => 'Sim',
         false, 0, '0' => 'Não',
         default => 'Não informado',
     };
-    $photo = $family->avatar_url;
-    if ($photo && ! str_starts_with($photo, 'https://') && ! str_starts_with($photo, 'http://')) {
-        $photo = Storage::disk('public')->url($photo);
-    }
 @endphp
 <article class="family-sheet">
-    <header class="family-sheet-hero">
-        <div class="family-sheet-photo" x-data>
-            @if ($photo)
-                <button type="button" class="family-sheet-photo-trigger" aria-label="Ampliar foto da família" aria-haspopup="dialog" x-on:click="$refs.enlargedPhoto.showModal()">
-                    <img src="{{ $photo }}" alt="" x-on:error="$el.parentElement.hidden = true">
-                </button>
-                <dialog class="family-sheet-photo-dialog" x-ref="enlargedPhoto" aria-label="Foto da família {{ $family->nome }}">
-                    <form method="dialog">
-                        <button type="submit" class="family-sheet-photo-close" aria-label="Fechar foto" autofocus>
-                            <x-heroicon-o-x-mark />
-                        </button>
-                    </form>
-                    <img src="{{ $photo }}" alt="Foto da família {{ $family->nome }}" loading="lazy">
-                </dialog>
-            @endif
-        </div>
-        <div>
-            <p>Inscrição #{{ $family->getKey() }} @if ($family->created_at) · {{ $family->created_at->format('d/m/Y') }} @endif</p>
-            <h2>Família {{ $family->nome }}</h2>
-            <span>{{ $members->count() }} {{ $members->count() === 1 ? 'integrante' : 'integrantes' }}</span>
-        </div>
-        @if ($family->status)
-            <x-filament::badge :color="$family->status->getColor()">{{ $family->status->getLabel() }}</x-filament::badge>
-        @endif
-    </header>
+    @include('filament.campistas.partials.family-sheet-header')
 
     <div class="family-sheet-layout">
         <section class="family-sheet-members">
             <h3>Integrantes da família</h3>
-            @forelse ($members as $member)
+            @forelse ($members as $memberKey => $member)
                 @php
                     $name = $member['nome'] ?? 'Nome não informado';
                     $age = \App\Support\Campistas\MemberAge::years($member);
@@ -74,6 +48,12 @@
                         @if (($member['ja_participou_retiro'] ?? false) && filled($member['retiros_acampamentos'] ?? null))
                             <div><dt>Retiros e acampamentos anteriores</dt><dd>{{ $member['retiros_acampamentos'] }}</dd></div>
                         @endif
+                        @isset($memberRates[$memberKey])
+                            <div>
+                                <dt>Valor do integrante</dt>
+                                <dd><strong>R$ {{ BRL::format($memberRates[$memberKey]['amount']) }}</strong> · {{ $memberRates[$memberKey]['child'] ? 'Tarifa infantil' : 'Tarifa geral' }}</dd>
+                            </div>
+                        @endisset
                     </dl>
                     <dl class="family-member-care">
                         @foreach ($care as [$label, $flag, $detail])
@@ -92,19 +72,44 @@
                     <dt>Informações anteriores dos integrantes</dt><dd>{{ implode('; ', $data['participacoes_anteriores']) }}</dd>
                 @endif
             </dl></section>
-            <section><h3>Contato e endereço</h3><dl>
-                <dt>Telefones</dt><dd>{{ implode(' · ', $phones) ?: 'Não informados' }}</dd>
-                <dt>Endereço</dt><dd>{{ $address ?: 'Não informado' }}</dd>
-                @if (filled($data['ponto_referencia'] ?? null))<dt>Ponto de referência</dt><dd>{{ $data['ponto_referencia'] }}</dd>@endif
-            </dl></section>
-            <section><h3>Inscrição e pagamento</h3><dl>
-                <dt>Tribo</dt><dd>{{ $family->tribo?->cor ?? 'Sem tribo definida' }}</dd>
-                <dt>Presença</dt><dd>{{ $family->presenca ? 'Confirmada' : 'Não confirmada' }}</dd>
-                <dt>Forma de pagamento</dt><dd>{{ $family->forma_pagamento?->getLabel() ?? 'Não informada' }}</dd>
-                @if ($family->dia_pagamento)<dt>Data de pagamento</dt><dd>{{ $family->dia_pagamento->format('d/m/Y') }}</dd>@endif
-                @if (filled($data['comprovante_nome'] ?? null))<dt>Nome do comprovante</dt><dd>{{ $data['comprovante_nome'] }}</dd>@endif
-                @if (filled($family->observacoes))<dt>Observações</dt><dd>{{ $family->observacoes }}</dd>@endif
-            </dl></section>
+            <section>
+                <h3>Contato e endereço</h3>
+                <dl>
+                    <dt>Telefones</dt><dd><x-whatsapp-phones :phones="$phones" /></dd>
+                    <dt>Endereço</dt><dd>{{ $address ?: 'Endereço não informado' }}</dd>
+                    @if (filled($data['ponto_referencia'] ?? null))<dt>Ponto de referência</dt><dd>{{ $data['ponto_referencia'] }}</dd>@endif
+                </dl>
+                @if ($addressMapUrl)
+                    <figure class="family-address-map">
+                        <iframe src="{{ $addressMapUrl }}" title="Mapa da região do endereço da família" loading="lazy" referrerpolicy="no-referrer"></iframe>
+                        <figcaption>Localização aproximada pelo CEP</figcaption>
+                    </figure>
+                @elseif ($address)
+                    <p class="family-address-note">Endereço não encontrado no mapa.</p>
+                @endif
+            </section>
+            <section>
+                <h3>Inscrição</h3>
+                <dl class="family-registration-details">
+                    <div>
+                        <dt>Tribo</dt><dd>{{ $family->tribo ? TribeColor::badge($family->tribo) : 'Sem tribo definida' }}</dd>
+                    </div>
+                    <div>
+                        <dt>Presença</dt>
+                        <dd><x-filament::badge :color="$attendance->getColor()" :icon="$attendance->getIcon()">{{ $attendance->getLabel() }}</x-filament::badge></dd>
+                    </div>
+                    @if (! empty($memberRates))
+                        <div class="family-registration-details-wide">
+                            <dt>Total calculado da inscrição</dt>
+                            <dd><strong>R$ {{ BRL::format(array_sum(array_column($memberRates, 'amount'))) }}</strong> <small>pelas tarifas atuais</small></dd>
+                        </div>
+                    @endif
+                    @if (filled($family->observacoes))
+                        <div class="family-registration-details-wide"><dt>Observações</dt><dd>{{ $family->observacoes }}</dd></div>
+                    @endif
+                </dl>
+            </section>
+            @include('filament.campistas.partials.family-ledger')
         </aside>
     </div>
 </article>
