@@ -4,8 +4,10 @@ namespace App\Filament\Resources;
 
 use App\Enums\TipoLacamento;
 use App\Filament\Forms\Components\IconPicker;
+use App\Filament\Forms\Components\MoneyInput;
 use App\Filament\Resources\CategoriaLancamentoResource\Pages;
 use App\Models\CategoriaLancamento;
+use App\Models\Lancamento;
 use App\Settings\GeneralSettings;
 use App\Support\Financeiro\BRL;
 use App\Support\IconCatalog;
@@ -13,7 +15,6 @@ use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\ColorPicker;
-use App\Filament\Forms\Components\MoneyInput;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Forms\Components\ToggleButtons;
@@ -127,7 +128,8 @@ class CategoriaLancamentoResource extends Resource
                                     ->hex()
                                     ->regex('/^#[0-9a-f]{6}$/i')
                                     ->required()
-                                    ->live(onBlur: true)
+                                    ->live(debounce: 100)
+                                    ->extraInputAttributes(['x-on:input.debounce.200ms' => 'commitState()'])
                                     ->default('#f46b12'),
 
                                 IconPicker::make('icone')
@@ -146,7 +148,7 @@ class CategoriaLancamentoResource extends Resource
     {
         return $table
             ->modifyQueryUsing(fn (Builder $query) => $query
-                ->addSelect(['lancamentos_count' => \App\Models\Lancamento::query()
+                ->addSelect(['lancamentos_count' => Lancamento::query()
                     ->selectRaw('count(*)')
                     ->whereColumn('lancamentos.categoria_lancamento_id', 'categorias_lancamento.id')
                     ->orWhereExists(fn ($items) => $items->from('lancamento_items')
@@ -263,5 +265,4 @@ class CategoriaLancamentoResource extends Resource
             'edit' => Pages\EditCategoriaLancamento::route('/{record}/edit'),
         ];
     }
-
 }

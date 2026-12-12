@@ -1,7 +1,7 @@
 ---
 title: 'Categorias de lançamento'
 description: 'Como organizar receitas, despesas e doações por nome, cor, ícone e valor sugerido.'
-sources: ["app/Filament/Resources/CategoriaLancamentoResource.php", "app/Models/CategoriaLancamento.php", "app/Policies/CategoriaLancamentoPolicy.php"]
+sources: ["app/Filament/Resources/CategoriaLancamentoResource.php", "app/Models/CategoriaLancamento.php", "app/Policies/CategoriaLancamentoPolicy.php", "app/Support/Financeiro/CategoryBadge.php", "resources/views/components/financial-category.blade.php", "resources/views/filament/app/components/icon-preview.blade.php"]
 ---
 
 # Categorias de lançamento
@@ -24,7 +24,7 @@ As categorias ajudam a agrupar valores nos lançamentos, nos filtros e nos gráf
 3. Em **Tipo**, escolha **Receita**, **Despesa** ou **Doação** de acordo com o uso.
 4. Em **Valor padrão**, informe o valor que costuma ser usado. Se cada operação tiver um preço diferente, mantenha **0,00** para preencher manualmente o valor dos novos itens.
 5. Deixe **Categoria ativa** ligada se ela já puder ser usada.
-6. Em **Visual**, escolha **Cor** e **Ícone** e confira a prévia.
+6. Em **Visual**, escolha **Cor** e **Ícone**. A prévia mostra o ícone como ele aparecerá no painel, em branco sobre fundos escuros e em tom escuro sobre fundos claros.
 7. Clique em **Criar** e procure a categoria na tabela.
 
 Exemplo simulado. Se o preço de transporte varia a cada compra, crie **Transporte** como **Despesa** e mantenha o **Valor padrão** em R$ 0,00. O financeiro poderá informar o valor de cada comprovante ao criar o lançamento.
