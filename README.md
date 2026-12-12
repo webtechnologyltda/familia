@@ -54,3 +54,5 @@ O manual do LaRecipe abre em `/admin/ajuda` após o login no painel. O ícone de
 Ao mudar um fluxo do painel, revise os passos, as imagens e as âncoras dos guias relacionados. Rode `lerd artisan larecipe:validate` para verificar o conteúdo e a navegação.
 
 O MCP local está configurado para Codex em `.codex/config.toml` e inicia com `php artisan larecipe:mcp`. Na máquina de desenvolvimento, `lerd artisan boost:update --no-discover` instala as quatro skills do LaRecipe no diretório de skills do agente.
+
+A referência pública para assistentes usa o conteúdo de `docs-ai/`. A página `/ajuda-ia` oferece atalhos para ferramentas de IA, `/ajuda-ia/ask` busca trechos e `/ajuda-ia/mcp` atende clientes MCP de leitura. Ao atualizar uma orientação pública, revise o guia correspondente e rode `lerd artisan larecipe:validate --set=consultas`.

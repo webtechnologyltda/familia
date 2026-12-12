@@ -1,7 +1,7 @@
 ---
 title: 'Lançamentos financeiros'
 description: 'Como cadastrar receitas, despesas e doações, incluir itens, registrar lotes e consultar comprovantes.'
-sources: ["app/Filament/Resources/LancamentoResource.php", "app/Filament/Resources/LancamentoResource/Forms/LancamentoForm.php", "app/Filament/Resources/LancamentoResource/Pages/BatchLancamentos.php"]
+sources: ["app/Filament/Resources/LancamentoResource.php", "app/Filament/Resources/LancamentoResource/Forms/LancamentoForm.php", "app/Filament/Resources/LancamentoResource/LinkedRegistrations.php", "app/Filament/Resources/LancamentoResource/Pages/BatchLancamentos.php", "app/Filament/Resources/LancamentoResource/Pages/EditLancamento.php", "app/Filament/Resources/LancamentoResource/Widgets/StatsFinanceiro.php", "resources/views/filament/resources/lancamento-resource/partials/registration-option.blade.php", "resources/views/filament/resources/lancamento-resource/widgets/stats-financeiro.blade.php"]
 ---
 
 # Lançamentos financeiros
@@ -19,9 +19,9 @@ Use **Financeiro → Lançamentos** para registrar e consultar receitas, despesa
 
 O controle de colunas permite exibir **Forma de pagamento**, **Comprador** e **Lote do pagamento**. Em **Agrupar por**, é possível organizar a tabela por situação contábil, tipo ou lote.
 
-Os cartões no alto da tela resumem o caixa completo. Para conferir os totais por período, use os filtros do [Dashboard financeiro](financeiro.md#usar-os-filtros).
+Os cartões no alto da tela resumem o caixa completo. **Despesas** mostra as saídas pagas em vermelho e **Doações** mostra as entradas classificadas como doação em azul. Em **Total em caixa**, o saldo fica verde quando é positivo e vermelho quando é negativo. Para conferir os totais por período, use os filtros do [Dashboard financeiro](financeiro.md#usar-os-filtros).
 
-![Lista de lançamentos com valores totais, pagos e em aberto em registros de demonstração](./_assets/financeiro-lancamentos.webp)
+![Lista de lançamentos de demonstração com os totais do caixa e os valores pagos e em aberto de cada lançamento](./_assets/financeiro-lancamentos.webp)
 
 ## Cadastrar um lançamento {#cadastrar-um-lancamento}
 
@@ -45,7 +45,7 @@ Ao abrir um lançamento antigo sem itens, a tela pode mostrar **Valor total** e 
 
 1. Em um lançamento do tipo **Receita**, selecione a categoria **Inscrição** no item.
 2. Abra **Inscrição vinculada** e digite o sobrenome ou código da família.
-3. Confira o nome e o número da inscrição antes de selecionar.
+3. Confira a foto da família, o código e o sobrenome antes de selecionar. O painel mostra uma imagem padrão para as famílias sem foto cadastrada.
 4. Compare o valor sugerido com o valor esperado. O painel usa as tarifas por idade dos integrantes para sugerir o valor quando o campo está disponível para preenchimento automático.
 5. Salve e abra o detalhe. Com acesso à ficha da família, o vínculo aparece em **Inscrição vinculada** e em **Lançamentos vinculados** na ficha.
 
@@ -80,9 +80,16 @@ Nos registros de pagamentos parciais, use **Lançamento de origem** para voltar 
 ## Editar um lançamento {#editar-um-lancamento}
 
 1. Clique no ícone de lápis, disponível na lista e nos detalhes do lançamento. O nome da ação é **Editar**.
-2. Confira se o número e a descrição são os do lançamento que você quer alterar.
-3. Atualize os campos disponíveis e clique em **Salvar alterações**.
-4. Volte aos detalhes para verificar o resultado.
+2. Confira se o número e a descrição são os do lançamento que você quer alterar. No início do formulário, veja **Situação registrada**, **Já pago** e **Saldo em aberto**. Os valores mostram o que está salvo e são atualizados ao salvar alterações.
+3. Se o lançamento estiver associado a uma inscrição que seu perfil pode consultar, confira o nome, a foto quando cadastrada, o código e a situação no cartão **Inscrição vinculada**. Quando os itens estiverem ligados a inscrições diferentes, confira os cartões de cada uma.
+4. Use **Ver ficha da inscrição** para abrir a ficha em uma nova aba. A edição fica aberta com o que você já preencheu.
+5. Atualize os campos disponíveis e clique em **Salvar alterações**. Volte aos detalhes para verificar o resultado.
+
+![Edição de um lançamento parcialmente pago com o valor já pago, o saldo em aberto e a ficha vinculada](./_assets/financeiro-editar-inscricao.webp)
+
+Os perfis **Financeiro** e **Super Administrador** podem corrigir a data, o valor total e o detalhamento de uma cobrança de inscrição sem pagamentos registrados, inclusive se ela estiver cancelada. Para detalhar a cobrança, clique em **Adicionar item**, informe o valor e a categoria de cada linha e confira se **Total dos itens** corresponde ao **Valor total** antes de salvar. Se o lançamento tiver itens, a categoria é informada em cada item.
+
+Uma cobrança cancelada continua com saldo em aberto de R$ 0,00 após a correção. A situação da cobrança acompanha a ficha da inscrição e os recebimentos são registrados em **Receber por inscrição**. [Ver como receber por inscrição](financeiro-pagamentos.md#receber-por-inscricao)
 
 Lançamentos com pagamentos vinculados podem restringir a alteração dos valores, dos itens e das condições de pagamento. Descrição, observação e comprovantes continuam disponíveis conforme a permissão. Quando existe um repasse já recebido, confira a conciliação antes de corrigir os dados financeiros da venda.
 

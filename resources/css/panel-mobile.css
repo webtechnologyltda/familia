@@ -14,17 +14,17 @@
 @media (width < 40rem) {
     html:has(.fi-panel-admin .panel-mobile-nav) {
         --mobile-nav-height: calc(4rem + env(safe-area-inset-bottom, 0px));
-        scroll-padding-block: 4rem var(--mobile-nav-height);
+        --mobile-bottom-inset: calc(var(--mobile-nav-height) + var(--panel-footer-height));
+        scroll-padding-block: 4rem var(--mobile-bottom-inset);
     }
 
     .fi-panel-admin:has(.panel-mobile-nav) .fi-layout > .fi-main-ctn {
-        padding-block-end: var(--mobile-nav-height);
+        padding-block-end: var(--mobile-bottom-inset);
     }
 
     .fi-panel-admin:has(.panel-mobile-nav) .fi-main-ctn > .fi-footer {
-        position: static;
-        padding-block: .75rem;
-        background: transparent;
+        inset-block-end: var(--mobile-nav-height);
+        padding-block: 2px;
     }
 
     .fi-panel-admin:has(.panel-mobile-nav) .fi-topbar-open-sidebar-btn {

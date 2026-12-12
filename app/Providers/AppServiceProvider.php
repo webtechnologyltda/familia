@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Models\Audit;
 use App\Models\User;
 use App\Support\Filament\CompactPanelActions;
+use App\Support\Manual\ManualAgentLinks;
 use Filament\Facades\Filament;
 use Filament\Tables\Table;
 use Illuminate\Auth\Events\Login;
@@ -17,6 +18,7 @@ use LaRecipe\Domains\Access\Services\PageAccess;
 use LaRecipe\Domains\Agents\Mcp\McpScope;
 use LaRecipe\Domains\Content\DTOs\DocSet;
 use LaRecipe\Domains\Content\DTOs\PageSummary;
+use LaRecipe\Domains\Delivery\Services\PagePresenter;
 use LaRecipe\LaRecipe;
 
 class AppServiceProvider extends ServiceProvider
@@ -36,9 +38,13 @@ class AppServiceProvider extends ServiceProvider
     {
         CompactPanelActions::register();
 
-        app(LaRecipe::class)->head(static fn (DocSet $set): string => $set->key === 'docs'
+        app(LaRecipe::class)->head(static fn (DocSet $set): string => in_array($set->key, ['docs', 'consultas'], true)
             ? app(Vite::class)('resources/css/manual-theme.css')->toHtml()
             : '');
+
+        $this->app->afterResolving(PagePresenter::class, static fn (PagePresenter $presenter) => $presenter->extend(
+            ManualAgentLinks::forPage(...),
+        ));
 
         Gate::define(PageAccess::VIEW, static function (?User $user, ?PageSummary $page, string $set): bool {
             return $set === 'docs' && (

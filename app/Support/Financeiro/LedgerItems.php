@@ -33,13 +33,13 @@ class LedgerItems
             $entry->user_id = $userId;
         }
 
-        if ($entry->exists && ($entry->isPaymentFragment() || $entry->hasPartialPayments())) {
+        if ($entry->exists && $entry->hasLockedFinancialDetails()) {
             $entry->update(Arr::only($data, self::EDITABLE_METADATA));
 
             return $entry;
         }
 
-        if ($entry->isLinkedCharge()) {
+        if ($entry->registration_id !== null) {
             return self::saveLinkedCharge($entry, $data);
         }
 
@@ -58,11 +58,7 @@ class LedgerItems
         }
         $entry->valor = ($entry->tipo === TipoLacamento::Despesa ? -1 : 1) * abs($data['valor']);
 
-        if ($entry->exists && $entry->isDirty(['valor', 'tipo', 'data', 'forma_pagamento', 'quantidade_parcelas_cartao', 'status'])
-            && $entry->recebimentosCartao()->where('status', CardReceiptStatus::Received)->exists()) {
-            throw ValidationException::withMessages(['data.valor' => 'Este lançamento já possui repasse recebido. Confira a conciliação antes de alterar a venda.']);
-        }
-
+        self::ensureReceivedCardPaymentsArePreserved($entry);
         $entry->save();
         $entry->items()->delete();
         $entry->items()->createMany($items);
@@ -95,19 +91,30 @@ class LedgerItems
 
     private static function saveLinkedCharge(Lancamento $entry, array $data): Lancamento
     {
-        if ($entry->registration_id && $entry->status === StatusLacamento::Pendente && ! $entry->estorno_de
-            && array_key_exists('items', $data)) {
-            $items = self::normalize($data['items']);
-            if ($items->isNotEmpty() && $items->sum('valor') !== $entry->outstandingAmount()) {
-                throw ValidationException::withMessages(['data.items' => 'O total dos itens deve corresponder ao saldo do lançamento.']);
-            }
+        $entry->fill(Arr::only($data, [...self::EDITABLE_METADATA, 'data', 'valor', 'categoria_lancamento_id']));
+        $items = array_key_exists('items', $data) ? self::normalize($data['items']) : null;
+        $itemsToCheck = $items ?? ($entry->isDirty('valor') ? $entry->items()->get(['valor']) : null);
 
+        if ($itemsToCheck?->isNotEmpty() && $itemsToCheck->sum('valor') !== abs($entry->valor)) {
+            throw ValidationException::withMessages(['data.items' => 'A soma dos itens deve corresponder ao valor total do lançamento.']);
+        }
+
+        self::ensureReceivedCardPaymentsArePreserved($entry);
+        $entry->save();
+
+        if ($items !== null) {
             $entry->items()->delete();
             $entry->items()->createMany($items);
         }
 
-        $entry->update(Arr::only($data, self::EDITABLE_METADATA));
-
         return $entry;
+    }
+
+    private static function ensureReceivedCardPaymentsArePreserved(Lancamento $entry): void
+    {
+        if ($entry->exists && $entry->isDirty(['valor', 'tipo', 'data', 'forma_pagamento', 'quantidade_parcelas_cartao', 'status'])
+            && $entry->recebimentosCartao()->where('status', CardReceiptStatus::Received)->exists()) {
+            throw ValidationException::withMessages(['data.valor' => 'Este lançamento já possui repasse recebido. Confira a conciliação antes de alterar a venda.']);
+        }
     }
 }

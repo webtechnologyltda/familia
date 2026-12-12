@@ -8,8 +8,12 @@
 
 .fi-ta-image img.rounded-xl { border-radius: 12px; }
 
+:root {
+    --panel-footer-height: calc(1rem + 4px);
+}
+
 .fi-panel-admin .fi-main-ctn:has(> .fi-footer) {
-    padding-block-end: calc(1rem + 4px + env(safe-area-inset-bottom, 0px));
+    padding-block-end: calc(var(--panel-footer-height) + env(safe-area-inset-bottom, 0px));
 }
 
 .fi-panel-admin .fi-main-ctn > .fi-footer {
@@ -349,6 +353,10 @@
     @apply bg-[#102d24] text-white;
 }
 @media (min-width: 1024px) {
+    .fi-panel-admin .fi-main-sidebar {
+        z-index: 26;
+    }
+
     .fi-panel-admin .fi-topbar-collapse-sidebar-btn-ctn {
         display: none;
     }
@@ -984,6 +992,12 @@
     flex-wrap: wrap;
 }
 .fi-wi-financial-launch-summary article > p { margin: .5rem 0; font: 700 1.5rem var(--display); }
+.fi-wi-financial-launch-summary [data-value-color="success"] { color: var(--success-700); }
+.fi-wi-financial-launch-summary [data-value-color="danger"] { color: var(--danger-700); }
+.fi-wi-financial-launch-summary [data-value-color="blue"] { color: var(--blue-700); }
+.dark .fi-wi-financial-launch-summary [data-value-color="success"] { color: var(--success-400); }
+.dark .fi-wi-financial-launch-summary [data-value-color="danger"] { color: var(--danger-400); }
+.dark .fi-wi-financial-launch-summary [data-value-color="blue"] { color: var(--blue-400); }
 .fi-wi-financial-launch-summary svg { display: inline-block; width: 1rem; height: 1rem; }
 .fi-wi-financial-launch-summary article > div:last-child { border-top: 1px solid var(--rule); padding-top: .5rem; font-size: .75rem; }
 .fi-wi-financial-launch-summary > section:last-child { margin-top: .75rem; }

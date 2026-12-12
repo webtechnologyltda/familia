@@ -31,9 +31,13 @@ Na lista **Usuários**, use **Pesquisar** para localizar uma conta pelo nome ou 
 ## Editar um usuário {#editar-um-usuario}
 
 1. Em **Usuários**, pesquise pelo nome ou e-mail e clique em **Editar**.
-2. Altere o nome ou o e-mail e clique em **Salvar alterações**. A pessoa usa **Meu perfil** ou a recuperação na tela de entrada para alterar a própria senha.
+2. Em **Dados da conta**, altere o nome ou o e-mail e clique em **Salvar alterações**. A pessoa usa **Meu perfil** ou a recuperação na tela de entrada para alterar a própria senha.
 3. Para mudar o acesso, confira **Grupos de Permissões**. Vincule o perfil correspondente e remova o vínculo que deixou de ser necessário. Uma pessoa pode acumular os acessos dos perfis vinculados.
 4. Volte à lista e confira a coluna **Perfis**. Oriente a pessoa a entrar de novo e verificar a área da qual precisa.
+
+Em **Informações da conta**, confira a foto de perfil e as datas de criação e da última atualização.
+
+![Edição de uma conta de demonstração com os dados da conta e o perfil Financeiro vinculado](./_assets/acesso-editar-usuario.webp)
 
 Use **Excluir** na edição quando a conta tiver de ser removida. Confira nome e e-mail na confirmação. Na lista, os filtros **Perfis** e **Criado em** ajudam a localizar a conta correta.
 

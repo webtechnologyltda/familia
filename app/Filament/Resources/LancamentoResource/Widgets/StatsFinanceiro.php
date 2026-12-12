@@ -33,8 +33,8 @@ class StatsFinanceiro extends Widget
         return [
             'main' => [
                 $this->mainCard('Receitas em caixa', 'Valores efetivamente recebidos', $totals['revenue'], 'revenue', 'heroicon-m-arrow-trending-up', 'success', $totals),
-                $this->mainCard('Despesas', 'Saídas já pagas', $totals['expenses'], 'expenses', 'heroicon-m-arrow-trending-down', 'danger', $totals),
-                $this->mainCard('Doações', 'Entradas classificadas como doação', $totals['donations'], 'donations', 'heroicon-m-gift', 'info', $totals),
+                $this->mainCard('Despesas', 'Saídas já pagas', $totals['expenses'], 'expenses', 'heroicon-m-arrow-trending-down', 'danger', $totals, valueColor: 'danger'),
+                $this->mainCard('Doações', 'Entradas classificadas como doação', $totals['donations'], 'donations', 'heroicon-m-gift', 'info', $totals, valueColor: 'blue'),
                 $this->mainCard(
                     'Total em caixa',
                     'Saldo realizado disponível',

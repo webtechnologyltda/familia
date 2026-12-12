@@ -25,6 +25,28 @@ return [
             ],
             'access' => ['mode' => 'gate'],
         ],
+        'consultas' => [
+            'route' => [
+                'prefix' => 'ajuda-ia',
+                'middleware' => ['web'],
+            ],
+            'source' => [
+                'driver' => 'repository',
+                'path' => base_path('docs-ai'),
+            ],
+            'access' => ['mode' => 'public'],
+            'agents' => [
+                'ask_endpoint' => true,
+                'llms_txt' => true,
+            ],
+            'mcp' => [
+                'web' => [
+                    'enabled' => true,
+                    'author_tools' => false,
+                ],
+            ],
+            'feedback' => ['enabled' => false],
+        ],
     ],
     'mcp' => [
         'local' => true,

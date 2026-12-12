@@ -13,7 +13,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Collection;
-
 use OwenIt\Auditing\Contracts\Auditable;
 
 class Lancamento extends Model implements Auditable
@@ -21,7 +20,6 @@ class Lancamento extends Model implements Auditable
     use Concerns\RedactsSensitiveAuditData, \OwenIt\Auditing\Auditable {
         Concerns\RedactsSensitiveAuditData::transformAudit insteadof \OwenIt\Auditing\Auditable;
     }
-
     use HasFactory;
 
     protected $fillable = [
@@ -172,6 +170,14 @@ class Lancamento extends Model implements Auditable
     public function isLinkedCharge(): bool
     {
         return $this->registration_id || $this->estorno_de || $this->cobranca_de;
+    }
+
+    public function hasLockedFinancialDetails(): bool
+    {
+        return $this->isPaymentFragment()
+            || $this->estorno_de !== null
+            || ($this->registration_id !== null && ! in_array($this->status, [StatusLacamento::Pendente, StatusLacamento::Cancelado], true))
+            || $this->hasPartialPayments();
     }
 
     public function categoria(): BelongsTo

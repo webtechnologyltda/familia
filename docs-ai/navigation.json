@@ -1,0 +1,9 @@
+{
+  "$schema": "https://larecipe.saleem.dev/schemas/3.x/navigation.json",
+  "groups": [
+    {
+      "group": "Consultas",
+      "pages": ["index", "inscricoes", "financeiro", "gestao"]
+    }
+  ]
+}

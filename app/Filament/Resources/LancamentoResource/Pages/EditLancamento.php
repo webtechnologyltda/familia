@@ -4,9 +4,12 @@ namespace App\Filament\Resources\LancamentoResource\Pages;
 
 use App\Filament\Actions\DeleteLedgerEntry;
 use App\Filament\Resources\LancamentoResource;
+use App\Filament\Resources\LancamentoResource\LinkedRegistrations;
 use App\Support\Financeiro\LedgerItems;
 use Filament\Resources\Pages\EditRecord;
 use Illuminate\Database\Eloquent\Model;
+use Livewire\Attributes\Computed;
+use Livewire\Attributes\Unexposed;
 
 class EditLancamento extends EditRecord
 {
@@ -28,6 +31,13 @@ class EditLancamento extends EditRecord
         ];
     }
 
+    #[Computed]
+    #[Unexposed]
+    public function linkedRegistrations(): array
+    {
+        return LinkedRegistrations::forEntry($this->getRecord())['registrations'];
+    }
+
     protected function mutateFormDataBeforeFill(array $data): array
     {
         $data['valor'] = $this->record->totalAmount();
@@ -43,6 +53,9 @@ class EditLancamento extends EditRecord
 
     protected function handleRecordUpdate(Model $record, array $data): Model
     {
-        return LedgerItems::save($record, $data, auth()->id());
+        LedgerItems::save($record, $data, auth()->id());
+        unset($this->linkedRegistrations);
+
+        return $record->refresh();
     }
 }

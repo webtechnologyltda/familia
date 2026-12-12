@@ -11,13 +11,15 @@ use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\DatePicker;
-use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\TextInput;
 use Filament\Infolists\Components\ImageEntry;
+use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Flex;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
+use Filament\Support\Enums\VerticalAlignment;
 use Filament\Tables;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
@@ -46,86 +48,65 @@ class UserResource extends Resource
     {
         return $form
             ->schema([
-                Grid::make(['default' => 12])->schema([
-                    Section::make()
-                        ->columnSpan([
-                            'default' => 12,
-                            'lg' => 9,
-                        ])
-                        ->schema([
-                            Grid::make(['default' => 12])->schema([
+                Grid::make(['default' => 1, 'lg' => 5])
+                    ->columnSpanFull()
+                    ->schema([
+                        Section::make('Dados da conta')
+                            ->compact()
+                            ->columnSpan(['lg' => fn (string $operation): int => $operation === 'edit' ? 3 : 5])
+                            ->columns(['default' => 1, 'sm' => 2])
+                            ->schema([
                                 TextInput::make('name')
+                                    ->label('Nome')
                                     ->required()
-                                    ->rules(['max:255', 'string'])
-                                    ->placeholder('Nome')
-                                    ->columnSpan([
-                                        'default' => 12,
-                                        'md' => 12,
-                                        'lg' => 6,
-                                    ]),
-
+                                    ->rules(['max:255', 'string']),
                                 TextInput::make('email')
+                                    ->label('E-mail')
                                     ->required()
                                     ->email()
-                                    ->unique(
-                                        'users',
-                                        'email',
-                                        fn (?Model $record) => $record
-                                    )
-                                    ->placeholder('Email')
-                                    ->columnSpan([
-                                        'default' => 12,
-                                        'md' => 12,
-                                        'lg' => 6,
-                                    ]),
-
+                                    ->unique('users', 'email', fn (?Model $record) => $record),
                                 TextInput::make('password')
-                                    ->password()
-                                    ->hidden(fn (string $operation): bool => $operation !== 'create')
-                                    ->required(fn (string $operation): bool => $operation === 'create')
-                                    ->placeholder('Senha')
-                                    ->rule('confirmed')
                                     ->label('Senha')
-                                    ->columnSpan([
-                                        'default' => 12,
-                                        'md' => 12,
-                                        'lg' => 4,
-                                    ]),
-
-                                TextInput::make('password_confirmation')
-                                    ->hidden(fn (string $operation): bool => $operation !== 'create')
-                                    ->required(fn (string $operation): bool => $operation === 'create')
-                                    ->placeholder('Confirmação de Senha')
-                                    ->label('Confirmação de Senha')
                                     ->password()
-                                    ->columnSpan([
-                                        'default' => 12,
-                                        'md' => 12,
-                                        'lg' => 4,
-                                    ]),
+                                    ->visibleOn('create')
+                                    ->required(fn (string $operation): bool => $operation === 'create')
+                                    ->rule('confirmed'),
+                                TextInput::make('password_confirmation')
+                                    ->label('Confirmar senha')
+                                    ->password()
+                                    ->visibleOn('create')
+                                    ->required(fn (string $operation): bool => $operation === 'create'),
                             ]),
-                        ]),
-                    Section::make()
-                        ->columnSpan([
-                            'default' => 12,
-                            'lg' => 3,
-                        ])
-                        ->schema([
-                            ImageEntry::make('profile_photo')
-                                ->label('Foto de perfil')
-                                ->visibleOn('edit')
-                                ->state(fn (User $record): string => Filament::getUserAvatarUrl($record))
-                                ->alt(fn (User $record): string => 'Avatar de '.$record->name)
-                                ->circular()
-                                ->imageSize(80),
-                            Placeholder::make('Criado em:')
-                                ->content(fn (?User $record) => is_null($record) ? '-' : $record->created_at->format('d/m/Y H:i:s'))
-                                ->columnSpanFull(),
-                            Placeholder::make('Última Atualização:')
-                                ->content(fn (?User $record) => is_null($record) ? '-' : $record->updated_at->format('d/m/Y H:i:s'))
-                                ->columnSpanFull(),
-                        ]),
-                ]),
+                        Section::make('Informações da conta')
+                            ->compact()
+                            ->gridContainer()
+                            ->visibleOn('edit')
+                            ->columnSpan(['lg' => 2])
+                            ->schema([
+                                Flex::make([
+                                    ImageEntry::make('profile_photo')
+                                        ->label('Foto de perfil')
+                                        ->hiddenLabel()
+                                        ->state(fn (User $record): string => Filament::getUserAvatarUrl($record))
+                                        ->alt(fn (User $record): string => 'Avatar de '.$record->name)
+                                        ->circular()
+                                        ->imageSize(64)
+                                        ->grow(false),
+                                    Grid::make(['default' => 1, '@md' => 2])
+                                        ->dense()
+                                        ->schema([
+                                            TextEntry::make('created_at')
+                                                ->label('Criado em')
+                                                ->dateTime('d/m/Y H:i:s', timezone: config('app.timezone'))
+                                                ->placeholder('Não informado'),
+                                            TextEntry::make('updated_at')
+                                                ->label('Última atualização')
+                                                ->dateTime('d/m/Y H:i:s', timezone: config('app.timezone'))
+                                                ->placeholder('Não informado'),
+                                        ]),
+                                ])->verticalAlignment(VerticalAlignment::Center),
+                            ]),
+                    ]),
             ]);
     }
 

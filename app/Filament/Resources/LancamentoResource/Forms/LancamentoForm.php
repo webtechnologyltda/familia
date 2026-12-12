@@ -5,28 +5,34 @@ namespace App\Filament\Resources\LancamentoResource\Forms;
 use App\Enums\FormaPagamento;
 use App\Enums\StatusLacamento;
 use App\Enums\TipoLacamento;
+use App\Filament\Forms\Components\MoneyInput;
 use App\Filament\Forms\EnumSelectOptions;
+use App\Filament\Resources\LancamentoResource\LinkedRegistrations;
+use App\Filament\Resources\LancamentoResource\Pages\EditLancamento;
 use App\Models\Campista;
 use App\Models\CategoriaLancamento;
 use App\Models\Lancamento;
-use App\Settings\GeneralSettings;
+use App\Support\Financeiro\BRL;
+use App\Support\Financeiro\CategoryBadge;
+use App\Support\Financeiro\RegistrationPricing;
 use Carbon\Carbon;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
-use App\Support\Financeiro\BRL;
-use App\Support\Financeiro\CategoryBadge;
-use App\Support\Financeiro\RegistrationPricing;
-use App\Filament\Forms\Components\MoneyInput;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\ToggleButtons;
+use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
+use Filament\Schemas\Components\View;
+use Filament\Support\Enums\FontWeight;
+use Livewire\Component;
 
 abstract class LancamentoForm
 {
@@ -49,14 +55,18 @@ abstract class LancamentoForm
                             'lg' => 2,
                         ])
                         ->schema([
+                            self::paymentSummary(),
 
                             TextInput::make('nome')
                                 ->label('Descrição do lançamento')
                                 ->required(),
 
                             MoneyInput::make('valor')
-                                ->label('Valor total')->hidden(fn (Get $get) => filled($get('items')))
-                                ->disabled(self::financialFieldsLocked(...))
+                                ->label('Valor total')
+                                ->hidden(fn (Get $get, ?Lancamento $record): bool => filled($get('items')) && ! self::canAdjustRegistrationCharge($record))
+                                ->helperText(fn (Get $get, ?Lancamento $record): ?string => filled($get('items')) && self::canAdjustRegistrationCharge($record)
+                                    ? 'A soma dos itens deve corresponder a este valor.' : null)
+                                ->disabled(self::chargeDetailsLocked(...))
                                 ->centsBetween(0, 2147483647)
                                 ->required(),
 
@@ -64,7 +74,7 @@ abstract class LancamentoForm
                                 ->label('Tipo de Lançamento')
                                 ->options(TipoLacamento::class)->live()
                                 ->inline()
-                                ->disabled(self::financialFieldsLocked(...))
+                                ->disabled(self::paymentFieldsLocked(...))
                                 ->required(),
 
                             DatePicker::make('data')
@@ -72,7 +82,7 @@ abstract class LancamentoForm
                                 ->required()
                                 ->format('Y-m-d')
                                 ->displayFormat('d/m/Y')
-                                ->disabled(self::financialFieldsLocked(...))
+                                ->disabled(self::chargeDetailsLocked(...))
                                 ->default(Carbon::now()->format('Y-m-d')),
 
                             EnumSelectOptions::apply(Select::make('status'), [
@@ -81,7 +91,9 @@ abstract class LancamentoForm
                                 StatusLacamento::Cancelado,
                             ])
                                 ->label('Status')
-                                ->disabled(self::financialFieldsLocked(...))
+                                ->disabled(self::paymentFieldsLocked(...))
+                                ->helperText(fn (?Lancamento $record): ?string => self::canAdjustRegistrationCharge($record)
+                                    ? 'A situação acompanha a ficha da inscrição e os recebimentos.' : null)
                                 ->default(StatusLacamento::Pendente->value)
                                 ->live()
                                 ->afterStateUpdated(function ($state, Get $get, Set $set): void {
@@ -100,16 +112,16 @@ abstract class LancamentoForm
                                 ->live()
                                 ->label('Forma de pagamento')
                                 ->searchable()
-                                ->disabled(self::financialFieldsLocked(...))
+                                ->disabled(self::paymentFieldsLocked(...))
                                 ->default(FormaPagamento::NaoPago->value)
                                 ->required(),
 
                             TextInput::make('quantidade_parcelas_cartao')->label('Parcelas no cartão')->integer()->minValue(1)->default(1)
                                 ->visible(fn (Get $get) => in_array($get('forma_pagamento'), [3, '3', FormaPagamento::Cartao], true))
-                                ->disabled(self::financialFieldsLocked(...))->required(),
+                                ->disabled(self::paymentFieldsLocked(...))->required(),
 
                             self::categoryField('tipo')->hidden(fn (Get $get) => filled($get('items')))
-                                ->disabled(self::financialFieldsLocked(...)),
+                                ->disabled(self::chargeDetailsLocked(...)),
                             TextInput::make('comprador')
                                 ->label('Comprador')
                                 ->visible(fn (Get $get): bool => in_array($get('tipo'), [
@@ -123,40 +135,65 @@ abstract class LancamentoForm
 
                             self::itemsField(),
                             self::itemsTotal(),
-                            Text::make(fn (Lancamento $record) => ($record->settlementStatus()?->getLabel() ?? 'Status não informado')
-                                .' · Já pago R$ '.BRL::format($record->paidAmount())
-                                .' · Saldo em aberto R$ '.BRL::format($record->outstandingAmount()))
-                                ->visible(self::hasRecordedPayments(...))->columnSpanFull(),
                         ]),
 
-                    Section::make('Comprovantes')
-                        ->icon('heroicon-o-document-text')
-                        ->description('Anexe os comprovantes de pagamento.')
-                        ->columnSpan(1)
-                        ->schema([
-                            FileUpload::make('comprovante')->directory('financeiro/comprovantes')->preventFilePathTampering()
-                                ->placeholder('Tamanho max.: 2MB')
-                                ->hint('Tamanho máximo: 2MB')
-                                ->label('Documento')
-                                ->downloadable()
-                                ->openable()
-                                ->multiple()
-                                ->maxSize(2048)
-                                ->uploadingMessage('Carregando...')
-                                ->acceptedFileTypes(['application/pdf', 'image/*'])
-                                ->previewable(true)
-                                ->columnSpan(2),
-                        ]),
-
+                    Group::make([
+                        View::make('filament.resources.lancamento-resource.partials.registration-cards')
+                            ->visible(fn (Component $livewire): bool => $livewire instanceof EditLancamento
+                                && $livewire->linkedRegistrations !== [])
+                            ->viewData(fn (EditLancamento $livewire): array => [
+                                'registrations' => $livewire->linkedRegistrations,
+                                'openInNewTab' => true,
+                            ]),
+                        Section::make('Comprovantes')
+                            ->icon('heroicon-o-document-text')
+                            ->description('Anexe os comprovantes de pagamento.')
+                            ->schema([
+                                FileUpload::make('comprovante')->directory('financeiro/comprovantes')->preventFilePathTampering()
+                                    ->placeholder('Tamanho max.: 2MB')
+                                    ->hint('Tamanho máximo: 2MB')
+                                    ->label('Documento')
+                                    ->downloadable()
+                                    ->openable()
+                                    ->multiple()
+                                    ->maxSize(2048)
+                                    ->uploadingMessage('Carregando...')
+                                    ->acceptedFileTypes(['application/pdf', 'image/*'])
+                                    ->previewable(true)
+                                    ->columnSpan(2),
+                            ]),
+                    ])->columnSpan(1),
                 ]),
         ];
+    }
+
+    private static function paymentSummary(): Grid
+    {
+        return Grid::make(['default' => 2, 'sm' => 3])
+            ->visibleOn('edit')
+            ->columnSpanFull()
+            ->schema([
+                TextEntry::make('settlement_status')
+                    ->label('Situação registrada')
+                    ->state(fn (Lancamento $record) => $record->settlementStatus())
+                    ->badge()
+                    ->placeholder('Não informada'),
+                TextEntry::make('paid_amount')
+                    ->label('Já pago')
+                    ->state(fn (Lancamento $record): int => $record->paidAmount())
+                    ->money('BRL', divideBy: 100, locale: 'pt_BR'),
+                TextEntry::make('outstanding_amount')
+                    ->label('Saldo em aberto')
+                    ->state(fn (Lancamento $record): int => $record->outstandingAmount())
+                    ->money('BRL', divideBy: 100, locale: 'pt_BR')
+                    ->weight(FontWeight::Bold),
+            ]);
     }
 
     private static function itemsField(): Repeater
     {
         return Repeater::make('items')->label('Itens do lançamento')
-            ->disabled(fn (?Lancamento $record): bool => self::hasRecordedPayments($record)
-                || ($record?->isLinkedCharge() && ($record->registration_id === null || $record->status !== StatusLacamento::Pendente)))
+            ->disabled(self::chargeDetailsLocked(...))
             ->defaultItems(1)
             ->live(onBlur: true)->columnSpanFull()->columns(3)
             ->addActionLabel('Adicionar item')
@@ -176,9 +213,19 @@ abstract class LancamentoForm
             ->visible(fn (Get $get) => filled($get('items')))->columnSpanFull();
     }
 
-    private static function financialFieldsLocked(?Lancamento $record): bool
+    private static function chargeDetailsLocked(?Lancamento $record): bool
     {
-        return ($record?->isLinkedCharge() ?? false) || self::hasRecordedPayments($record);
+        return $record?->hasLockedFinancialDetails() ?? false;
+    }
+
+    private static function canAdjustRegistrationCharge(?Lancamento $record): bool
+    {
+        return $record?->registration_id !== null && ! self::chargeDetailsLocked($record);
+    }
+
+    private static function paymentFieldsLocked(?Lancamento $record): bool
+    {
+        return ($record?->isLinkedCharge() ?? false) || self::chargeDetailsLocked($record);
     }
 
     private static function hasRecordedPayments(?Lancamento $record): bool
@@ -195,15 +242,17 @@ abstract class LancamentoForm
                 : null)
             ->placeholder('Selecione uma inscrição')
             ->searchable()
-            ->searchPrompt('Busque pelo nome da família ou pelo código da inscrição')
+            ->allowHtml()
+            ->searchPrompt('Busque pelo sobrenome da família ou pelo código da inscrição')
             ->getSearchResultsUsing(function (string $search): array {
                 $search = trim($search);
+                $code = ltrim($search, '#');
 
                 return Campista::query()
                     ->whereLike('nome', '%'.$search.'%')
-                    ->when(ctype_digit($search), fn ($query) => $query->orWhere('id', $search))
+                    ->when(ctype_digit($code), fn ($query) => $query->orWhere('id', $code))
                     ->orderBy('nome')->orderBy('id')
-                    ->limit(50)->get(['id', 'nome'])
+                    ->limit(50)->get(['id', 'nome', 'avatar_url'])
                     ->mapWithKeys(fn (Campista $registration) => [$registration->id => self::registrationLabel($registration)])
                     ->all();
             })
@@ -212,7 +261,7 @@ abstract class LancamentoForm
                     return null;
                 }
 
-                $registration = Campista::query()->whereKey($value)->first(['id', 'nome']);
+                $registration = Campista::query()->whereKey($value)->first(['id', 'nome', 'avatar_url']);
 
                 return $registration ? self::registrationLabel($registration) : null;
             })
@@ -254,7 +303,10 @@ abstract class LancamentoForm
 
     private static function registrationLabel(Campista $registration): string
     {
-        return $registration->nome.' (#'.$registration->id.')';
+        return view('filament.resources.lancamento-resource.partials.registration-option', [
+            'registration' => $registration,
+            'photo' => LinkedRegistrations::photoUrl($registration) ?? asset('img/familia-padrao.svg'),
+        ])->render();
     }
 
     private static function familyDefault(mixed $state): ?int

@@ -19,6 +19,7 @@ use App\Models\Lancamento;
 use App\Models\User;
 use App\Settings\GeneralSettings;
 use App\Support\Financeiro\LedgerItems;
+use Filament\Forms\Components\Select;
 use Illuminate\Auth\Access\AuthorizationException;
 use Livewire\Livewire;
 use Spatie\Permission\Models\Role;
@@ -125,6 +126,26 @@ it('shows the registration shortcut only to permitted financial operators', func
             ->assertActionVisible('createFamilyLedgerEntry')
             ->assertActionHasUrl('createFamilyLedgerEntry', LancamentoResource::getUrl('create', ['inscricao' => $family->id]));
     }
+});
+
+it('shows the family photo, code and surname in registration options', function () {
+    $operator = User::factory()->create()->assignRole('Financeiro');
+    $family = Campista::create(['nome' => 'Almeida & Freitas', 'avatar_url' => 'familias/foto-demonstracao.jpg']);
+    $familyWithoutPhoto = Campista::create(['nome' => 'Silva']);
+
+    $form = Livewire::actingAs($operator)->withQueryParams(['inscricao' => $family->id])->test(CreateLancamento::class);
+    $item = array_key_first($form->get('data.items'));
+
+    $form->assertFormFieldExists("items.{$item}.campista_id", function (Select $field) use ($family, $familyWithoutPhoto): bool {
+        $option = $field->getSearchResults('Freitas')[$family->id];
+
+        expect($option)->toMatch('/<img[^>]+foto-demonstracao\.jpg[^>]*>.*#'.$family->id.'.*Almeida &amp; Freitas/s');
+        expect($field->getSearchResults('#'.$family->id))->toBe([$family->id => $option]);
+        expect($field->getOptionLabel())->toBe($option);
+        expect($field->getSearchResults('Silva')[$familyWithoutPhoto->id])->toContain('img/familia-padrao.svg');
+
+        return true;
+    });
 });
 
 it('preserves payment settings when a non-financial administrator changes other settings', function () {

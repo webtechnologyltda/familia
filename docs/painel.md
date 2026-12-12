@@ -1,7 +1,7 @@
 ---
 title: Início e navegação
 description: Entre no painel, encontre suas áreas de trabalho e interprete os números da página inicial.
-sources: ["app/Filament/Dashboard.php", "app/Filament/Widgets/Family*", "app/Filament/Widgets/InscriptionsByCityChart.php", "app/Providers/Filament/AdminPanelProvider.php", "resources/js/registration-origins.js", "resources/views/filament/widgets/registration-origins.blade.php"]
+sources: ["app/Filament/Dashboard.php", "app/Filament/Widgets/Family*", "app/Filament/Widgets/InscriptionsByCityChart.php", "app/Providers/Filament/AdminPanelProvider.php", "app/Support/Dashboard/FamilyDashboardData.php", "resources/js/registration-origins.js", "resources/views/filament/pages/partials/participant-profile.blade.php", "resources/views/filament/widgets/registration-origins.blade.php"]
 ---
 
 # Início e navegação
@@ -47,6 +47,10 @@ O botão **Ir para o site** abre a página pública. Para voltar ao painel, use 
 Em **Inscrições por cidade**, abra **Mapa** e selecione **Santa Catarina** para ver as divisas dos municípios. Aproxime o mapa para exibir os nomes das cidades com inscrições. No computador, segure **Ctrl** e role a roda do mouse para ajustar o zoom na região sob o ponteiro. Clique em um marcador para conferir o total daquela cidade.
 
 ![Tela Início do painel em uma simulação, com o resumo das inscrições e o link Ver inscrições](./_assets/painel-inicio.webp)
+
+No bloco **Perfil dos participantes**, confira o total de integrantes das famílias com inscrições pagas ou pendentes e a média por família. Em **Famílias por número de integrantes**, veja quantas famílias têm cada tamanho. Em **Por idade**, veja a distribuição de crianças, adolescentes e adultos, além dos integrantes com idade não informada. A indicação abaixo do gráfico mostra o limite configurado para a tarifa infantil.
+
+![Perfil dos participantes de uma simulação, com gráficos de tamanho das famílias e distribuição por idade](./_assets/painel-perfil-participantes.webp)
 
 **Exemplo de rotina.** De manhã, veja quantas inscrições novas entraram. Depois abra **Distribuição por tribo**, localize as famílias sem tribo e siga o guia de [Tribos](tribos.md) para fazer a distribuição. Para acompanhar caixa e repasses, consulte [Operação financeira](financeiro.md).
 

@@ -6,11 +6,6 @@
         'info' => 'text-info-600 dark:text-info-400',
         'warning' => 'text-warning-600 dark:text-warning-400',
     ];
-    $valueClasses = [
-        'neutral' => 'text-black dark:text-white',
-        'success' => 'text-success-600 dark:text-success-400',
-        'danger' => 'text-danger-600 dark:text-danger-400',
-    ];
     $paymentMethodAccentClasses = [
         'teal' => 'hover:text-[#32bcad] focus-visible:text-[#32bcad]',
         'success' => 'hover:text-success-600 focus-visible:text-success-600 dark:hover:text-success-400 dark:focus-visible:text-success-400',
@@ -43,7 +38,13 @@
                     </span>
                 </div>
 
-                <p class="mt-2 text-2xl font-semibold tracking-tight {{ $valueClasses[$card['value_color']] }}">
+                <p
+                    data-value-color="{{ $card['value_color'] }}"
+                    @class([
+                        'mt-2 text-2xl font-semibold tracking-tight',
+                        'text-black dark:text-white' => $card['value_color'] === 'neutral',
+                    ])
+                >
                     {{ $card['value'] }}
                 </p>
 

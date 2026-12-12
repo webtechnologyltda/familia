@@ -1,0 +1,11 @@
+{
+  "$schema": "https://larecipe.saleem.dev/schemas/3.x/larecipe.json",
+  "name": "Consultas do Acampamento de Família",
+  "description": "Orientações públicas para consultar com assistentes de IA.",
+  "favicon": "/img/camp-shield.png",
+  "logo": "/img/camp-shield.png",
+  "locales": [{ "code": "pt-BR", "label": "Português", "default": true }],
+  "theme": { "accent": "#173d32", "radius": "soft", "mode": "light" },
+  "navbar": { "cta": { "label": "Ir para o site", "href": "/" } },
+  "provenance": false
+}

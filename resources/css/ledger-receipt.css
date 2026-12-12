@@ -1,15 +1,18 @@
-.ledger-receipt-layout {
+:is(.ledger-receipt-layout, .ledger-registration-summary) {
     --ledger-ink: #213d32;
     --ledger-muted: #53665c;
     --ledger-line: #d7d1bf;
     --ledger-stock: #fffdf6;
     --ledger-link: #225c49;
+    color: var(--ledger-ink);
+}
+
+.ledger-receipt-layout {
     display: grid;
     align-items: start;
     gap: clamp(1.25rem, 3vw, 2.25rem);
     max-width: 76rem;
     padding-bottom: 1.25rem;
-    color: var(--ledger-ink);
 }
 
 @media (min-width: 64rem) {
@@ -124,7 +127,7 @@
 .ledger-receipt-status[data-status="danger"] { background: #f7e5dd; color: #842f2d; }
 .ledger-receipt-status[data-status="info"] { background: #e6eef2; color: #285066; }
 
-.ledger-receipt-layout svg {
+:is(.ledger-receipt-layout, .ledger-registration-summary) svg {
     width: 1rem;
     height: 1rem;
     flex: none;
@@ -254,7 +257,7 @@
     font-variant-numeric: tabular-nums;
 }
 
-.ledger-receipt-sidebar {
+:is(.ledger-receipt-sidebar, .ledger-registration-summary) {
     display: grid;
     min-width: 0;
     gap: 1rem;
