@@ -16,15 +16,10 @@ final class CategoryBadge
 
     public static function foreground(string $color): string
     {
-        $channels = array_map(static function (int $value): float {
-            $channel = $value / 255;
+        [$red, $green, $blue] = sscanf($color, '#%2x%2x%2x');
+        $brightness = (0.2126 * $red + 0.7152 * $green + 0.0722 * $blue) / 255;
 
-            return $channel <= 0.04045 ? $channel / 12.92 : (($channel + 0.055) / 1.055) ** 2.4;
-        }, sscanf($color, '#%2x%2x%2x'));
-
-        [$red, $green, $blue] = $channels;
-
-        return (0.2126 * $red + 0.7152 * $green + 0.0722 * $blue) > 0.179 ? '#000000' : '#ffffff';
+        return $brightness < 0.55 ? '#ffffff' : '#0f172a';
     }
 
     public static function render(?CategoriaLancamento $category): HtmlString

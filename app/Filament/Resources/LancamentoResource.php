@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources;
 
+use App\Actions\DeleteLancamento;
 use App\Enums\FormaPagamento;
 use App\Enums\StatusLacamento;
 use App\Enums\TipoLacamento;
@@ -15,6 +16,7 @@ use App\Models\Lancamento;
 use App\Settings\GeneralSettings;
 use App\Support\Financeiro\CategoryBadge;
 use Filament\Actions\Action;
+use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\DatePicker;
@@ -31,7 +33,9 @@ use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 
 class LancamentoResource extends Resource
 {
@@ -192,6 +196,20 @@ class LancamentoResource extends Resource
             ])
             ->bulkActions([
                 ExportFinancialEntries::make(),
+                DeleteBulkAction::make()
+                    ->label('Excluir em lote')
+                    ->modalHeading('Excluir lançamentos selecionados?')
+                    ->modalSubmitActionLabel('Excluir definitivamente')
+                    ->modalDescription('A exclusão é definitiva e inclui pagamentos, estornos, itens e repasses vinculados, mesmo que não estejam selecionados.')
+                    ->failureNotificationTitle('Nenhum lançamento foi excluído')
+                    ->fetchSelectedRecords(false)
+                    ->using(function (DeleteBulkAction $action, Collection $records): void {
+                        try {
+                            DeleteLancamento::executeMany($records->all());
+                        } catch (AuthorizationException) {
+                            $action->reportCompleteBulkProcessingFailure('protected', 'Retire da seleção os lançamentos vinculados a inscrições, pagamentos ou estornos e tente novamente.');
+                        }
+                    }),
             ]);
     }
 

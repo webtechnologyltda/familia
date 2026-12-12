@@ -1,7 +1,7 @@
 ---
 title: Lançamentos, pagamentos e repasses de cartão
 description: Entenda como a equipe autorizada registra movimentações, acompanha pagamentos parciais e confere o caixa.
-sources: ["app/Filament/Pages/FinancialDashboard.php", "app/Filament/Resources/LancamentoResource/**", "app/Filament/Resources/RecebimentoCartaos/**", "app/Actions/AllocateFamilyPayment.php", "app/Policies/LancamentoPolicy.php"]
+sources: ["app/Actions/DeleteLancamento.php", "app/Filament/Resources/LancamentoResource.php", "app/Filament/Pages/FinancialDashboard.php", "app/Filament/Resources/LancamentoResource/**", "app/Filament/Resources/RecebimentoCartaos/**", "app/Actions/AllocateFamilyPayment.php", "app/Policies/LancamentoPolicy.php"]
 ---
 
 # Lançamentos, pagamentos e repasses de cartão
@@ -18,6 +18,12 @@ No painel, as ações disponíveis dependem das permissões da conta. Alteraçõ
 Para registrar várias movimentações independentes de uma vez, use **Registrar lançamentos em lote**. Revise os itens e os valores de cada operação antes de enviar o lote.
 
 Na edição, consulte **Já pago** e **Saldo em aberto** no início do formulário. Para um lançamento associado a uma inscrição, o cartão **Inscrição vinculada** identifica a ficha para os perfis autorizados. Use **Ver ficha da inscrição** para consultá-la em outra aba com a edição aberta.
+
+## Como excluir vários lançamentos
+
+Somente **Financeiro** e **Super Administrador** podem usar **Excluir em lote** em **Financeiro → Lançamentos**. Confira as linhas selecionadas antes de confirmar. A exclusão é definitiva e inclui itens, repasses, pagamentos e estornos vinculados.
+
+Para o perfil **Financeiro**, um lançamento vinculado a uma inscrição, pagamento parcial ou estorno impede a exclusão de todo o lote. Retire os registros protegidos da seleção e tente novamente.
 
 ## Como registrar um pagamento parcial
 

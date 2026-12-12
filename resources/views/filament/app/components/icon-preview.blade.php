@@ -1,50 +1,22 @@
 @php
-    /** @var string|null $currentIcon */
-    /** @var string|null $currentColor */
-    $currentColor = $currentColor ?? '#94a3b8';
-    $colorStatePath = $colorStatePath ?? 'data.cor';
+    use App\Support\Financeiro\CategoryBadge;
+    use App\Support\IconCatalog;
+
+    $color = CategoryBadge::color($currentColor);
+    $foreground = CategoryBadge::foreground($color);
 @endphp
 
-<div
-    x-data="{
-        color: $wire.$entangle(@js($colorStatePath)).live,
-        contrastColor() {
-            const clean = (this.color || '#94a3b8').replace('#', '');
-            const full = clean.length === 3
-                ? clean.split('').map((c) => c + c).join('')
-                : clean.padEnd(6, '0');
-            const r = parseInt(full.substring(0, 2), 16) || 0;
-            const g = parseInt(full.substring(2, 4), 16) || 0;
-            const b = parseInt(full.substring(4, 6), 16) || 0;
-            const luminance = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
-            return luminance < 0.55 ? '#ffffff' : '#0f172a';
-        },
-    }"
-    class="fi-category-icon-preview"
->
+<div class="fi-category-icon-preview">
     <div class="fi-category-icon-preview-wrap">
         <span class="fi-category-icon-preview-label">Pré-visualização</span>
-        <div
-            class="fi-category-icon-preview-tile"
-            :style="`background-color: ${color || '#94a3b8'};`"
-        >
+        <div class="fi-category-icon-preview-tile" style="background-color:{{ $color }};color:{{ $foreground }};">
             @if (filled($currentIcon))
-                <span
-                    :style="`color: ${contrastColor()};`"
-                    class="fi-category-icon-preview-glyph"
-                >
-                    @svg(\App\Support\IconCatalog::resolve($currentIcon), '', ['style' => 'width: 1.5rem; height: 1.5rem;'])
-                </span>
+                @svg(IconCatalog::resolve($currentIcon), '', ['style' => 'width: 1.5rem; height: 1.5rem;'])
             @else
-                <span
-                    :style="`color: ${contrastColor()};`"
-                    class="fi-category-icon-preview-empty"
-                >
-                    ?
-                </span>
+                <span class="fi-category-icon-preview-empty">?</span>
             @endif
         </div>
-        <span class="fi-category-icon-preview-meta">{{ \App\Support\IconCatalog::label($currentIcon) }}</span>
+        <span class="fi-category-icon-preview-meta">{{ IconCatalog::label($currentIcon) }}</span>
     </div>
 </div>
 
@@ -77,12 +49,8 @@
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            transition: background-color 150ms ease;
+            transition: background-color 150ms ease, color 150ms ease;
             box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
-        }
-        .fi-category-icon-preview-glyph {
-            display: inline-flex;
-            transition: color 150ms ease;
         }
         .fi-category-icon-preview-empty {
             font-size: 1.25rem;

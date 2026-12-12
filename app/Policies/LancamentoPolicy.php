@@ -6,6 +6,7 @@ use App\Enums\RoleEnum;
 use App\Models\Lancamento;
 use App\Models\User;
 use Illuminate\Auth\Access\HandlesAuthorization;
+use Illuminate\Support\Collection;
 
 class LancamentoPolicy
 {
@@ -59,20 +60,35 @@ class LancamentoPolicy
      */
     public function delete(User $user, Lancamento $lancamento): bool
     {
-        return $user->isSuperAdmin() || ($user->canManagePayments() && $user->can('delete_lancamento')
-            && ! $lancamento->isLinkedCharge()
-            && ! Lancamento::query()
-                ->where('cobranca_de', $lancamento->getKey())
-                ->orWhere('estorno_de', $lancamento->getKey())
-                ->exists());
+        return $this->canDeleteEntries($user, collect([$lancamento]));
     }
 
     /**
      * Determine whether the user can bulk delete.
      */
-    public function deleteAny(User $user): bool
+    public function deleteAny(User $user, ?Collection $entries = null): bool
     {
-        return $user->canManagePayments() && $user->can('delete_any_lancamento');
+        return $user->can('delete_any_lancamento') && $this->canDeleteEntries($user, $entries);
+    }
+
+    private function canDeleteEntries(User $user, ?Collection $entries): bool
+    {
+        if ($user->isSuperAdmin()) {
+            return true;
+        }
+
+        if (! $user->canManagePayments() || ! $user->can('delete_lancamento')) {
+            return false;
+        }
+
+        if ($entries === null) {
+            return true;
+        }
+
+        $ids = $entries->pluck('id');
+
+        return ! $entries->contains(fn (Lancamento $entry) => $entry->isLinkedCharge())
+            && ! Lancamento::query()->whereIn('cobranca_de', $ids)->orWhereIn('estorno_de', $ids)->exists();
     }
 
     /**

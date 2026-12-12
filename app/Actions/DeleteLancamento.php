@@ -5,6 +5,7 @@ namespace App\Actions;
 use App\Enums\StatusLacamento;
 use App\Models\Lancamento;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 
 final class DeleteLancamento
 {
@@ -16,19 +17,39 @@ final class DeleteLancamento
             $origin = $entry->paymentOrigin()->lockForUpdate()->first();
             $entry = Lancamento::lockForUpdate()->findOrFail($entry->getKey());
 
-            if ($origin && $origin->status !== StatusLacamento::Pago && $entry->status === StatusLacamento::Pago) {
-                self::restoreOutstandingAmount($origin, $entry);
-            }
-
+            self::restoreOutstandingAmount($origin, $entry);
             self::deleteWithDependents($entry);
         }, attempts: 3);
     }
 
-    /** The caller holds a lock on the entry and owns the transaction. */
-    public static function deleteWithDependents(Lancamento $entry): void
+    /** @param  array<int, int|string>  $ids */
+    public static function executeMany(array $ids): void
     {
-        $entries = collect([$entry->getKey() => $entry]);
-        $pending = [$entry->getKey()];
+        Gate::authorize('deleteAny', Lancamento::class);
+
+        DB::transaction(function () use ($ids): void {
+            DB::table('settings')->where('group', 'general')->where('name', 'qtd_max_vagas')->lockForUpdate()->firstOrFail();
+
+            $entries = Lancamento::orderBy('id')->lockForUpdate()->findOrFail($ids);
+            Gate::authorize('deleteAny', [Lancamento::class, $entries]);
+
+            $originIds = $entries->pluck('cobranca_de')->filter()->diff($ids);
+            if ($originIds->isNotEmpty()) {
+                $origins = Lancamento::whereKey($originIds)->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+                foreach ($entries as $entry) {
+                    self::restoreOutstandingAmount($origins->get($entry->cobranca_de), $entry);
+                }
+            }
+
+            self::deleteWithDependents(...$entries);
+        }, attempts: 3);
+    }
+
+    /** The caller holds locks on the entries and owns the transaction. */
+    public static function deleteWithDependents(Lancamento ...$selected): void
+    {
+        $entries = collect($selected)->keyBy('id');
+        $pending = $entries->keys()->all();
 
         while ($pending !== []) {
             $dependents = Lancamento::query()
@@ -53,8 +74,12 @@ final class DeleteLancamento
         $entries->each(fn (Lancamento $record) => $record->delete());
     }
 
-    private static function restoreOutstandingAmount(Lancamento $origin, Lancamento $payment): void
+    private static function restoreOutstandingAmount(?Lancamento $origin, Lancamento $payment): void
     {
+        if (! $origin || $origin->status === StatusLacamento::Pago || $payment->status !== StatusLacamento::Pago) {
+            return;
+        }
+
         foreach ($payment->items()->get() as $paymentItem) {
             $remaining = $paymentItem->valor;
             $originItems = $origin->items()

@@ -1,7 +1,7 @@
 ---
 title: 'Lançamentos financeiros'
 description: 'Como cadastrar receitas, despesas e doações, incluir itens, registrar lotes e consultar comprovantes.'
-sources: ["app/Filament/Resources/LancamentoResource.php", "app/Filament/Resources/LancamentoResource/Forms/LancamentoForm.php", "app/Filament/Resources/LancamentoResource/LinkedRegistrations.php", "app/Filament/Resources/LancamentoResource/Pages/BatchLancamentos.php", "app/Filament/Resources/LancamentoResource/Pages/EditLancamento.php", "app/Filament/Resources/LancamentoResource/Widgets/StatsFinanceiro.php", "resources/views/filament/resources/lancamento-resource/partials/registration-option.blade.php", "resources/views/filament/resources/lancamento-resource/widgets/stats-financeiro.blade.php"]
+sources: ["app/Actions/DeleteLancamento.php", "app/Policies/LancamentoPolicy.php", "app/Filament/Resources/LancamentoResource.php", "app/Filament/Resources/LancamentoResource/Forms/LancamentoForm.php", "app/Filament/Resources/LancamentoResource/LinkedRegistrations.php", "app/Filament/Resources/LancamentoResource/Pages/BatchLancamentos.php", "app/Filament/Resources/LancamentoResource/Pages/EditLancamento.php", "app/Filament/Resources/LancamentoResource/Widgets/StatsFinanceiro.php", "resources/views/filament/resources/lancamento-resource/partials/registration-option.blade.php", "resources/views/filament/resources/lancamento-resource/widgets/stats-financeiro.blade.php"]
 ---
 
 # Lançamentos financeiros
@@ -103,6 +103,18 @@ A opção **Excluir**, quando aparece, remove o registro definitivamente. Leia a
 4. Confira se **Já pago** corresponde ao total e se **Saldo em aberto** está em R$ 0,00.
 
 Para cobranças de inscrições, use [Receber por inscrição](financeiro-pagamentos.md#receber-por-inscricao).
+
+## Excluir em lote {#excluir-em-lote}
+
+Somente os perfis **Financeiro** e **Super Administrador** podem excluir em lote. A exclusão é definitiva e também remove itens, repasses, pagamentos e estornos vinculados, mesmo que você não os selecione.
+
+1. Em **Financeiro → Lançamentos**, marque as linhas que deseja excluir.
+2. Confira os códigos e valores e clique em **Excluir em lote**.
+3. Leia o aviso e clique em **Excluir definitivamente**.
+
+O perfil **Financeiro** só pode excluir lançamentos sem vínculo com inscrições, pagamentos parciais ou estornos. Se a seleção incluir um registro protegido, o painel mantém o lote inteiro. Desmarque os registros protegidos e tente novamente.
+
+Se o **Super Administrador** excluir um pagamento parcial de uma cobrança em aberto, o valor volta ao saldo devedor da cobrança.
 
 ## Anexar um comprovante {#anexar-um-comprovante}
 
