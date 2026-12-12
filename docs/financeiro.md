@@ -12,6 +12,7 @@ Abra o grupo **Financeiro** no menu lateral. Se o menu estiver recolhido, passe 
 | --- | --- |
 | Conferir o saldo em caixa e a previsão do cartão | **Financeiro → Dashboard** |
 | Registrar uma compra, receita ou doação | **Financeiro → Lançamentos → Criar lançamento** |
+| [Excluir vários lançamentos](financeiro-lancamentos.md#excluir-em-lote) | **Financeiro → Lançamentos → Excluir em lote** |
 | Confirmar um valor pago por uma família | **Financeiro → Lançamentos → Receber por inscrição** |
 | Cadastrar uma categoria para classificar os itens | **Financeiro → Categorias de Lançamento** |
 | Conferir o dinheiro repassado pela maquininha | **Financeiro → Recebimentos de cartão** |
