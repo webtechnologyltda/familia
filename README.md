@@ -28,6 +28,19 @@ php artisan db:seed --class=PermissionSeeder --force
 
 A migração provisiona os perfis Super Administrador, Administrador, Financeiro, Enfermaria e Usuário Comum. O seeder garante que os perfis padrão estejam presentes a cada deploy e preserva as permissões configuradas nos perfis existentes.
 
+## Importar respostas da equipe de trabalho de 2027
+
+Após o deploy, coloque o XLSX original do formulário em um diretório privado do servidor, fora de `public` e do Git. No exemplo, o arquivo foi renomeado para `equipe-2027.xlsx`. Execute na raiz do projeto com o mesmo usuário da aplicação.
+
+```sh
+php artisan equipe:importar storage/app/equipe-2027.xlsx --simular
+php artisan equipe:importar storage/app/equipe-2027.xlsx
+```
+
+A simulação lê a primeira aba, valida os cabeçalhos e indica as linhas que precisam de conferência. Mantenha as colunas originais de A a L. A carga habilita a equipe no painel, encerra as inscrições públicas da equipe e grava as famílias como pendentes, sem definir grupos, gerar cobranças ou enviar notificações. As fotos permanecem como links do Drive.
+
+O comando identifica a resposta pelo carimbo de envio e pelo e-mail, usando o telefone ou o sobrenome quando necessário. Outra execução preserva correções feitas no painel e avisa quando a carga já foi feita. Se um e-mail ou telefone principal já estiver associado a outra resposta, a carga é interrompida sem gravar o lote. Confira as linhas indicadas antes de repetir. Remova a cópia do servidor depois de conferir os dados.
+
 ## Tecnologia e monitoramento
 
 Para liberar o grupo **Tecnologia e Monitoramento**, inclua os IDs das contas autorizadas em `MONITORING_ACCESS_USER_IDS` no `.env` do ambiente. Separe os IDs por vírgulas, por exemplo `MONITORING_ACCESS_USER_IDS=12,34`. O ID é o número na URL de edição da conta em **Usuários**. Cada conta precisa ter acesso ao painel. Com a lista vazia, o grupo fica oculto e as URLs ficam protegidas para todos os usuários, inclusive Super Administradores. Se o ambiente usa cache de configuração, recarregue-o com `php artisan config:cache`.

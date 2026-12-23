@@ -25,7 +25,7 @@ Em **Início**, o bloco **Perfil dos participantes** reúne o total de integrant
 
 Na lista **Famílias**, escolha a tribo na coluna correspondente. Para vincular várias famílias, abra a edição da tribo, clique em **Vincular famílias**, pesquise as inscrições, confira a tribo atual e selecione as famílias. Quando uma família já tem tribo, esse vínculo a transfere para a nova tribo.
 
-Em **Equipe de trabalho**, abra a inscrição da pessoa voluntária e confira o grupo usado para organizar sua atuação. Tribos e grupos da equipe têm cadastros próprios.
+Em **Inscrições - Equipe de Trabalho**, confira a disponibilidade para as formações e a vivência, as funções anteriores e as desejadas. As preferências não definem o grupo. Para atribuir uma função, edite **Grupo da equipe**. Tribos e grupos da equipe têm cadastros próprios.
 
 ## Como confirmar a presença
 

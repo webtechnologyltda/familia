@@ -48,7 +48,7 @@ Abra **Gestão Acampamento → Tribos**. Cada tribo tem nome e cor. A bandeira c
 
 1. Abra a edição da tribo e localize **Equipe de trabalho da tribo**.
 2. Clique em **Vincular servo**. Busque pelo nome da inscrição ou pelas observações e escolha os servos que devem ficar com a tribo.
-3. Clique em **Vincular**. Confirme os nomes na tabela.
+3. Clique em **Vincular**. Confirme os nomes na tabela. As famílias da equipe sem foto aparecem com a mesma ilustração.
 4. Para retirar alguém da tribo, clique em **Desvincular da tribo** na linha e confirme. A inscrição da equipe continua disponível.
 
 A seleção apresenta inscrições de grupos cujo nome contém **Servo**. Se alguém faltar, confira o **Grupo da equipe** antes de procurar novamente.

@@ -14,6 +14,8 @@ sources: ["app/Filament/Forms/FamilyRegistrationForm.php", "app/Livewire/Campist
 4. Informe o CEP e confira o endereço sugerido. Complete o número da residência. Se a busca pelo CEP não retornar o endereço, revise o código e preencha os campos manualmente.
 5. Leia e aceite os termos de inscrição e a política de privacidade. Envie o formulário e aguarde a confirmação.
 
+Se você já respondeu ao formulário externo da equipe de trabalho, confirme os dados com a organização antes de fazer uma nova inscrição. A importação das respostas da equipe não gera cobrança.
+
 ## O que acontece na lista de espera
 
 Quando faltam vagas para todos os integrantes da família, a inscrição entra na **Lista de espera**. Aguarde o contato da organização antes de pagar. Se receber um convite, confirme a inscrição pelo link enviado no atendimento oficial. O sistema confere novamente se há vaga para todos.

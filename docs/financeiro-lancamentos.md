@@ -81,7 +81,7 @@ Nos registros de pagamentos parciais, use **Lançamento de origem** para voltar 
 
 1. Clique no ícone de lápis, disponível na lista e nos detalhes do lançamento. O nome da ação é **Editar**.
 2. Confira se o número e a descrição são os do lançamento que você quer alterar. No início do formulário, veja **Situação registrada**, **Já pago** e **Saldo em aberto**. Os valores mostram o que está salvo e são atualizados ao salvar alterações.
-3. Se o lançamento estiver associado a uma inscrição que seu perfil pode consultar, confira o nome, a foto quando cadastrada, o código e a situação no cartão **Inscrição vinculada**. Quando os itens estiverem ligados a inscrições diferentes, confira os cartões de cada uma.
+3. Se o lançamento estiver associado a uma inscrição que seu perfil pode consultar, confira o nome, o código e a situação no cartão **Inscrição vinculada**. Para famílias da equipe sem foto, o cartão mostra a ilustração da equipe. Quando os itens estiverem ligados a inscrições diferentes, confira os cartões de cada uma.
 4. Use **Ver ficha da inscrição** para abrir a ficha em uma nova aba. A edição fica aberta com o que você já preencheu.
 5. Atualize os campos disponíveis e clique em **Salvar alterações**. Volte aos detalhes para verificar o resultado.
 

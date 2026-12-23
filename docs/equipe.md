@@ -1,7 +1,7 @@
 ---
 title: Equipe de trabalho e grupos
 description: Consulte e cadastre inscrições da equipe, organize os grupos e vincule voluntários.
-sources: ["app/Filament/Resources/EquipeTrabalhoResource.php", "app/Filament/Resources/EquipeTrabalhoResource/**", "app/Filament/Resources/GrupoEquipeTrabalhos/**"]
+sources: ["app/Filament/Resources/EquipeTrabalhoResource.php", "app/Filament/Resources/EquipeTrabalhoResource/**", "app/Filament/Resources/GrupoEquipeTrabalhos/**", "app/Console/Commands/ImportTeamResponses.php", "app/Support/EquipeTrabalho/TeamResponses.php"]
 ---
 
 # Equipe de trabalho e grupos
@@ -11,7 +11,7 @@ Em **Gestão Acampamento**, abra **Inscrições - Equipe de Trabalho** para acom
 ## Localizar uma inscrição de equipe {#localizar-uma-inscricao-de-equipe}
 
 1. Na lista, digite o código ou parte do sobrenome em **Pesquisar**.
-2. Confira **Integrantes**, **Telefones**, **Cidade**, **Status** e **Grupo**. Para saber o significado de um ícone de situação, passe o ponteiro sobre ele.
+2. Confira **Integrantes**, **Telefones**, **Formações**, **Vivência**, **Funções desejadas**, **Status** e **Grupo**. Para saber o significado de um ícone de situação, passe o ponteiro sobre ele.
 3. Clique no sobrenome para abrir a ficha. Clicar no telefone leva ao WhatsApp.
 
 ![Lista de inscrições da equipe com registros de demonstração e os grupos atribuídos](./_assets/equipe-lista.webp)
@@ -23,17 +23,23 @@ O status começa como **Pendente**. Depois da conferência da equipe, uma pessoa
 1. Em **Inscrições - Equipe de Trabalho**, clique em **Criar Inscrição - Equipe de Trabalho** acima da lista.
 2. Em **Informação da Inscrição**, escolha o status e anote em **Observações** o que a coordenação precisa saber.
 3. Se o grupo já estiver definido, pesquise e escolha em **Grupo da equipe**.
-4. Preencha sobrenome, foto, telefones e dados da paróquia ou comunidade, quando disponíveis.
-5. Preencha os dados de cada integrante, incluindo a data de nascimento, o vínculo com o responsável, o tamanho da camiseta e as respostas sobre saúde e participação anterior. Clique em **Adicionar familiar** para incluir outro integrante.
-6. Informe o CEP, confira a rua, o bairro, a cidade e o estado e digite o número da residência. Complete manualmente os dados que faltarem.
+4. Em **Família e contato**, preencha o sobrenome, o e-mail e os telefones. A foto é opcional. Até que você envie uma foto, o painel mostra uma ilustração da equipe.
+5. Informe o nome completo e a data de nascimento de cada pessoa em campos separados. Clique em **Adicionar integrante** para incluir outra pessoa.
+6. Em **Disponibilidade e experiência**, informe a participação nas formações e na vivência. Registre as edições, as funções anteriores, as preferências e o momento mais marcante. Cada opção fica separada das demais.
 7. Clique em **Criar**. Volte à lista e confira se a inscrição aparece com o status e o grupo esperados.
 
 ## Abrir a ficha de equipe {#abrir-a-ficha-de-equipe}
 
 1. Abra a inscrição pelo sobrenome na lista de **Inscrições - Equipe de Trabalho**.
 2. Confira **Status da Inscrição**, **Observações** e **Grupo da equipe** na parte superior do formulário.
-3. Revise os contatos, integrantes e o endereço na própria ficha. Clique em um telefone para abrir uma conversa no WhatsApp.
+3. Revise contatos, integrantes e respostas. Clique em um telefone com DDD para abrir o WhatsApp. As fichas anteriores ao formulário de 2027 mantêm os campos originais.
 4. Use **Editar inscrição** para corrigir os dados. Se a opção **Exportar inscrição** estiver disponível, confira como selecionar campos em [Relatórios e exportações](relatorios.md).
+
+## Conferir respostas importadas
+
+As inscrições importadas começam como **Pendente**, sem cobrança e sem grupo definido. Confira o sobrenome sugerido e a disponibilidade da família. As funções desejadas são preferências. A escolha da equipe é feita em **Grupo da equipe**.
+
+Se a família informou apenas a idade, a data de nascimento fica em branco. Se informou apenas o sobrenome, complete a lista de integrantes na edição. Para consultar uma foto enviada na planilha, use **Abrir foto no Google Drive** com uma conta que tenha acesso ao arquivo.
 
 ## Editar uma inscrição de equipe {#editar-uma-inscricao-de-equipe}
 

@@ -11,6 +11,7 @@ final class SensitiveDataRedactor
         'authorization', 'cookie', 'password', 'passwd', 'secret', 'token',
         'invitation_key', 'submission_key', 'codigo_acesso', 'pix_copia_cola', 'dados_bancarios', 'two_factor', 'passkey', 'comprovante', 'remedio', 'medicamento',
         'recomendacao', 'alerg', 'doenca', 'saude', 'necessidade_especial',
+        'observacao_integrante', 'foto_drive',
     ];
 
     public function redact(mixed $value, ?string $key = null): mixed

@@ -3,9 +3,9 @@
 namespace App\Filament\Resources\TriboResource\RelationManagers;
 
 use App\Filament\Resources\EquipeTrabalhoResource;
+use App\Filament\Tables\Columns\RegistrationPhonesColumn;
 use App\Models\EquipeTrabalho;
 use App\Models\Tribo;
-use App\Filament\Tables\Columns\RegistrationPhonesColumn;
 use Filament\Actions\Action;
 use Filament\Actions\AssociateAction;
 use Filament\Actions\DissociateAction;
@@ -70,7 +70,7 @@ class EquipeTrabalhosRelationManager extends RelationManager
                     ->alignCenter()
                     ->size(48)
                     ->grow(false)
-                    ->defaultImageUrl(asset('img/logo.webp'))
+                    ->defaultImageUrl(asset(EquipeTrabalhoResource::DEFAULT_AVATAR))
                     ->label('Foto'),
 
                 TextColumn::make('nome')

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\EquipeTrabalhoResource;
 
+use App\Filament\Resources\EquipeTrabalhoResource;
 use App\Filament\Tables\Columns\RegistrationPhonesColumn;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\ImageColumn;
@@ -19,6 +20,7 @@ abstract class EquipeTrabalhoTable
 
             ImageColumn::make('avatar_url')
                 ->disk('public')
+                ->defaultImageUrl(asset(EquipeTrabalhoResource::DEFAULT_AVATAR))
                 ->extraCellAttributes(['class' => 'mobile-list-photo'])
                 ->square()
                 ->alignCenter()
@@ -31,7 +33,10 @@ abstract class EquipeTrabalhoTable
                 ->extraCellAttributes(['class' => 'mobile-list-title']),
             TextColumn::make('integrantes')->state(fn ($record) => count($record->form_data['familiares'] ?? [])),
             RegistrationPhonesColumn::make('telefones'),
-            TextColumn::make('form_data.cidade')->label('Cidade'),
+            TextColumn::make('form_data.formacoes')->label('Formações'),
+            TextColumn::make('form_data.vivencia')->label('Vivência'),
+            TextColumn::make('form_data.funcoes_desejadas')->label('Funções desejadas')->listWithLineBreaks()->wrap(),
+            TextColumn::make('form_data.cidade')->label('Cidade')->toggleable(isToggledHiddenByDefault: true),
             IconColumn::make('status')
                 ->alignCenter()
                 ->tooltip(fn ($state) => $state?->getLabel()),
