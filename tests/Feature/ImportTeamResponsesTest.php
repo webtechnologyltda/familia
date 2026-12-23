@@ -2,13 +2,16 @@
 
 use App\Enums\LiberacaoInscricoesEquipeTrabalhoStatusEnum;
 use App\Enums\StatusInscricaoEquipeTrabalho;
+use App\Filament\Pages\GeneralSettingsPage;
 use App\Filament\Resources\EquipeTrabalhoResource\Pages\EditEquipeTrabalho;
+use App\Filament\Resources\EquipeTrabalhoResource\Pages\ListEquipeTrabalhos;
 use App\Filament\Resources\EquipeTrabalhoResource\Pages\ViewEquipeTrabalho;
 use App\Jobs\SendNewRegistrationNotification;
 use App\Models\EquipeTrabalho;
 use App\Models\Lancamento;
 use App\Models\User;
 use App\Settings\GeneralSettings;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Queue;
 use Livewire\Livewire;
 use OpenSpout\Common\Entity\Row;
@@ -104,3 +107,116 @@ it('rejects the entire sheet on invalid dates or conflicting existing contacts',
     $this->artisan('equipe:importar', ['arquivo' => $file])->assertFailed();
     expect(EquipeTrabalho::sole()->nome)->toBe('Existente');
 })->with(['Bia Silva 31/02/2010', 'Bia Silva 28/02/2010']);
+
+it('previews a private spreadsheet and imports it once from the team list', function () {
+    Queue::fake([SendNewRegistrationNotification::class]);
+    $this->workbook = teamWorkbook([['Ana Lima 01/12/1993', '47999991122'], ['Família Costa', '']]);
+    $upload = fn () => UploadedFile::fake()->createWithContent('respostas.xlsx', file_get_contents($this->workbook));
+    $page = Livewire::actingAs(User::factory()->create()->assignRole('Super Administrador'))
+        ->test(ListEquipeTrabalhos::class)
+        ->mountAction('importTeamSpreadsheet')
+        ->set('mountedActions.0.data.planilha', [$upload()])
+        ->assertHasNoErrors()
+        ->assertMountedActionModalSee('Novas inscrições a importar: 2')
+        ->assertMountedActionModalSee('Sem nomes individuais (linhas 3)')
+        ->assertMountedActionModalDontSee('familia0@example.org');
+    expect(EquipeTrabalho::count())->toBe(0);
+
+    $page->callMountedAction()->assertHasNoErrors()->assertNotified('Equipe importada')
+        ->assertSee('Lima')
+        ->mountAction('importTeamSpreadsheet')
+        ->set('mountedActions.0.data.planilha', [$upload()])
+        ->assertMountedActionModalSee('A carga já foi feita')
+        ->callMountedAction()->assertHasNoErrors();
+    expect(EquipeTrabalho::count())->toBe(2)
+        ->and(EquipeTrabalho::first()->status)->toBe(StatusInscricaoEquipeTrabalho::Pendente)
+        ->and(Lancamento::count())->toBe(0);
+    Queue::assertNotPushed(SendNewRegistrationNotification::class);
+});
+
+it('allows the super admin to import from settings when team management is disabled', function () {
+    $settings = app(GeneralSettings::class);
+    $settings->equipe_trabalho_habilitada = false;
+    $settings->save();
+    $this->workbook = teamWorkbook([['Ana Lima 01/12/1993', '47999991122']]);
+    $upload = UploadedFile::fake()->createWithContent('respostas.xlsx', file_get_contents($this->workbook));
+
+    Livewire::actingAs(User::factory()->create()->assignRole('Super Administrador'))
+        ->test(GeneralSettingsPage::class)
+        ->mountAction('importTeamSpreadsheet')
+        ->set('mountedActions.0.data.planilha', [$upload])
+        ->assertSet('data.equipe_trabalho_habilitada', false)
+        ->callMountedAction()->assertHasNoErrors()
+        ->assertSet('data.equipe_trabalho_habilitada', true)
+        ->assertSet('data.liberacao_inscricoes_equipe_trabalho_status', LiberacaoInscricoesEquipeTrabalhoStatusEnum::ENCERRADO->value)
+        ->assertActionHidden('importTeamSpreadsheet');
+    expect(EquipeTrabalho::sole()->nome)->toBe('Lima');
+});
+
+it('blocks team imports for other roles even with direct permissions', function (string $role) {
+    $user = User::factory()->create()->assignRole($role);
+    $user->givePermissionTo(['view_any_equipe::trabalho', 'create_equipe::trabalho', 'page_GeneralSettingsPage']);
+
+    Livewire::actingAs($user)->test(ListEquipeTrabalhos::class)
+        ->assertActionHidden('importTeamSpreadsheet')
+        ->call('mountAction', 'importTeamSpreadsheet')->assertActionNotMounted('importTeamSpreadsheet');
+
+    $settings = app(GeneralSettings::class);
+    $settings->equipe_trabalho_habilitada = false;
+    $settings->save();
+    Livewire::test(GeneralSettingsPage::class)
+        ->assertActionHidden('importTeamSpreadsheet')
+        ->call('mountAction', 'importTeamSpreadsheet')->assertActionNotMounted('importTeamSpreadsheet');
+
+    expect(EquipeTrabalho::count())->toBe(0);
+})->with(['Administrador', 'Financeiro', 'Enfermaria', 'Usuário Comum']);
+
+it('rejects invalid uploads in the preview and on direct submission', function (string $type) {
+    $file = match ($type) {
+        'format' => UploadedFile::fake()->createWithContent('arquivo.xlsx', 'não é uma planilha'),
+        'extension' => UploadedFile::fake()->create('arquivo.zip', 10, 'application/zip'),
+        'size' => UploadedFile::fake()->create('arquivo.xlsx', 5121, 'application/zip'),
+        'path' => 'planilhas/antiga.xlsx',
+    };
+
+    Livewire::actingAs(User::factory()->create()->assignRole('Super Administrador'))
+        ->test(ListEquipeTrabalhos::class)
+        ->mountAction('importTeamSpreadsheet')
+        ->set('mountedActions.0.data.planilha', [$file])
+        ->assertHasErrors(['mountedActions.0.data.planilha'])
+        ->call('callMountedAction')
+        ->assertHasErrors(['mountedActions.0.data.planilha']);
+
+    expect(EquipeTrabalho::count())->toBe(0);
+})->with(['format', 'extension', 'size', 'path']);
+
+it('rechecks contacts after the preview and rolls back the whole spreadsheet on conflict', function () {
+    $this->workbook = teamWorkbook([['Ana Lima 01/12/1993', '47999991122'], ['Bia Costa 25/06/1988', '47999992233']]);
+    $upload = UploadedFile::fake()->createWithContent('respostas.xlsx', file_get_contents($this->workbook));
+    $page = Livewire::actingAs(User::factory()->create()->assignRole('Super Administrador'))
+        ->test(ListEquipeTrabalhos::class)->mountAction('importTeamSpreadsheet')
+        ->set('mountedActions.0.data.planilha', [$upload])
+        ->assertMountedActionModalSee('Novas inscrições a importar: 2');
+
+    EquipeTrabalho::create(['nome' => 'Existente', 'form_data' => ['telefone_contato' => '47999992233']]);
+
+    $page->callMountedAction()->assertHasErrors(['mountedActions.0.data.planilha'])
+        ->assertMountedActionModalSee('Contatos já cadastrados com outra identificação nas linhas 3');
+    expect(EquipeTrabalho::sole()->nome)->toBe('Existente');
+});
+
+it('refuses a previously opened import after the account loses its super admin role', function () {
+    $user = User::factory()->create()->assignRole(['Super Administrador', 'Administrador']);
+    $user->givePermissionTo(['view_any_equipe::trabalho', 'create_equipe::trabalho']);
+    $this->workbook = teamWorkbook([['Ana Lima 01/12/1993', '47999991122']]);
+    $upload = UploadedFile::fake()->createWithContent('respostas.xlsx', file_get_contents($this->workbook));
+    $page = Livewire::actingAs($user)->test(ListEquipeTrabalhos::class)
+        ->mountAction('importTeamSpreadsheet')
+        ->set('mountedActions.0.data.planilha', [$upload])
+        ->assertMountedActionModalSee('1 família, 1 integrante, 1 data de nascimento e 1 link de foto.');
+
+    $user->removeRole('Super Administrador');
+    $page->call('callMountedAction');
+
+    expect(EquipeTrabalho::count())->toBe(0);
+});

@@ -26,6 +26,8 @@ Abra **Configurações → Configurações Gerais**. Esta tela altera o que as p
 2. Em **Página inicial**, escolha qual inscrição deve aparecer quando alguém abre o endereço principal do site. A escolha é exibida quando a equipe de trabalho está habilitada.
 3. Ative **Exigir link de acesso para famílias** ou **Exigir link de acesso para equipe** para restringir o formulário ao público que receber o link.
 4. Salve. Copie o endereço indicado em **Link de acesso para famílias** ou **Link de acesso para equipe** e envie ao público correspondente.
+
+Com a equipe desativada, o **Super Administrador** pode usar **Importar equipe** no topo da página. Ao incluir novas famílias, a importação habilita a gestão da equipe e mantém o formulário público da equipe fechado. [Veja como importar a planilha](equipe.md#importar-a-planilha-da-equipe).
 5. Teste o endereço em uma aba privada do navegador. Quem já está com a sessão do painel aberta pode ver o formulário mesmo com o acesso por link ativado.
 
 O link geral de acesso abre o formulário para uma nova inscrição. Para convidar uma família que já está na fila, use **Convite da lista de espera** na inscrição correspondente.

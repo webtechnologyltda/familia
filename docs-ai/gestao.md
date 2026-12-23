@@ -27,6 +27,8 @@ Na lista **Famílias**, escolha a tribo na coluna correspondente. Para vincular 
 
 Em **Inscrições - Equipe de Trabalho**, confira a disponibilidade para as formações e a vivência, as funções anteriores e as desejadas. As preferências não definem o grupo. Para atribuir uma função, edite **Grupo da equipe**. Tribos e grupos da equipe têm cadastros próprios.
 
+Somente o **Super Administrador** pode usar **Importar equipe** nessa lista ou, com a equipe desativada, em **Configurações Gerais**. Selecione a planilha de respostas de 2027 em formato XLSX de até 5 MB, confira a prévia e clique em **Confirmar importação**. As novas inscrições ficam pendentes, sem cobrança. A importação habilita a equipe e encerra as inscrições públicas da equipe. Se a carga já foi feita, o painel avisa e preserva as fichas existentes.
+
 ## Como confirmar a presença
 
 1. Na lista **Famílias**, abra a aba **Pago**.

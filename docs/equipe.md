@@ -1,7 +1,7 @@
 ---
 title: Equipe de trabalho e grupos
 description: Consulte e cadastre inscrições da equipe, organize os grupos e vincule voluntários.
-sources: ["app/Filament/Resources/EquipeTrabalhoResource.php", "app/Filament/Resources/EquipeTrabalhoResource/**", "app/Filament/Resources/GrupoEquipeTrabalhos/**", "app/Console/Commands/ImportTeamResponses.php", "app/Support/EquipeTrabalho/TeamResponses.php"]
+sources: ["app/Filament/Resources/EquipeTrabalhoResource.php", "app/Filament/Resources/EquipeTrabalhoResource/**", "app/Filament/Resources/GrupoEquipeTrabalhos/**", "app/Filament/Actions/ImportTeamSpreadsheet.php", "app/Console/Commands/ImportTeamResponses.php", "app/Support/EquipeTrabalho/**"]
 ---
 
 # Equipe de trabalho e grupos
@@ -34,6 +34,17 @@ O status começa como **Pendente**. Depois da conferência da equipe, uma pessoa
 2. Confira **Status da Inscrição**, **Observações** e **Grupo da equipe** na parte superior do formulário.
 3. Revise contatos, integrantes e respostas. Clique em um telefone com DDD para abrir o WhatsApp. As fichas anteriores ao formulário de 2027 mantêm os campos originais.
 4. Use **Editar inscrição** para corrigir os dados. Se a opção **Exportar inscrição** estiver disponível, confira como selecionar campos em [Relatórios e exportações](relatorios.md).
+
+## Importar a planilha da equipe {#importar-a-planilha-da-equipe}
+
+Somente o **Super Administrador** pode importar as respostas do formulário de 2027.
+
+1. Em **Inscrições - Equipe de Trabalho**, clique em **Importar equipe**. Se o módulo estiver desativado, use esse botão em **Configurações → Configurações Gerais**.
+2. Selecione o arquivo **.xlsx** de até 5 MB. Mantenha as perguntas originais nas colunas de A a L da primeira aba.
+3. Confira quantas inscrições são novas e quantas já existem. A prévia indica as linhas com dados incompletos. Até aqui, nada foi gravado.
+4. Clique em **Confirmar importação**. Ao cadastrar novas famílias, o painel habilita a equipe e encerra as inscrições públicas da equipe. A importação não envia notificações.
+
+Se aparecer **A carga já foi feita**, feche a janela. As fichas existentes preservam as alterações feitas no painel. Se um telefone principal ou e-mail pertencer a outra resposta, o sistema bloqueia todo o lote. Confira as linhas indicadas e envie a planilha corrigida.
 
 ## Conferir respostas importadas
 
