@@ -30,7 +30,9 @@ A migração provisiona os perfis Super Administrador, Administrador, Financeiro
 
 ## Importar respostas da equipe de trabalho de 2027
 
-Após o deploy, coloque o XLSX original do formulário em um diretório privado do servidor, fora de `public` e do Git. No exemplo, o arquivo foi renomeado para `equipe-2027.xlsx`. Execute na raiz do projeto com o mesmo usuário da aplicação.
+No painel, o **Super Administrador** pode clicar em **Importar equipe** em **Inscrições - Equipe de Trabalho** ou, se a equipe estiver desabilitada, em **Configurações Gerais**. Selecione o XLSX original de até 5 MB, confira a prévia e clique em **Confirmar importação**.
+
+Para importar pelo terminal, coloque o XLSX original do formulário em um diretório privado do servidor, fora de `public` e do Git. No exemplo, o arquivo foi renomeado para `equipe-2027.xlsx`. Execute na raiz do projeto com o mesmo usuário da aplicação.
 
 ```sh
 php artisan equipe:importar storage/app/equipe-2027.xlsx --simular

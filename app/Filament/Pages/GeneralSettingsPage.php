@@ -8,14 +8,16 @@ use App\Enums\CardReconciliationMode;
 use App\Enums\LiberacaoInscricoesEquipeTrabalhoStatusEnum;
 use App\Enums\LiberacaoInscricoesStatusEnum;
 use App\Enums\RootRegistrationRedirectEnum;
+use App\Filament\Actions\ImportTeamSpreadsheet;
 use App\Filament\Forms\BrazilianPhoneInput;
+use App\Filament\Forms\Components\MoneyInput;
 use App\Filament\Forms\EnumSelectOptions;
+use App\Models\Audit;
 use App\Settings\GeneralSettings;
 use App\Support\RegistrationAccessGuard;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
-use App\Filament\Forms\Components\MoneyInput;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
@@ -24,6 +26,9 @@ use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
+use Spatie\LaravelSettings\Models\SettingsProperty;
 
 class GeneralSettingsPage extends Page
 {
@@ -57,23 +62,35 @@ class GeneralSettingsPage extends Page
         $this->form->fill(app(GeneralSettings::class)->toArray());
     }
 
+    protected function getHeaderActions(): array
+    {
+        return [
+            ImportTeamSpreadsheet::make()
+                ->visible(fn (): bool => ! app(GeneralSettings::class)->equipe_trabalho_habilitada)
+                ->after(function (GeneralSettings $settings): void {
+                    $this->data['equipe_trabalho_habilitada'] = $settings->equipe_trabalho_habilitada;
+                    $this->data['liberacao_inscricoes_equipe_trabalho_status'] = $settings->liberacao_inscricoes_equipe_trabalho_status;
+                }),
+        ];
+    }
+
     public function save(): void
     {
         abort_unless(static::canAccess(), 403);
         $values = $this->form->getState();
         if (! auth()->user()->canManagePayments()) {
-            $values = \Illuminate\Support\Arr::except($values, self::PAYMENT_SETTINGS);
+            $values = Arr::except($values, self::PAYMENT_SETTINGS);
         }
 
-        \Illuminate\Support\Facades\DB::transaction(function () use ($values): void {
+        DB::transaction(function () use ($values): void {
             $settings = app(GeneralSettings::class);
             $before = json_decode($settings->toJson(), true, flags: JSON_THROW_ON_ERROR);
             $settings->fill($values)->save();
             $after = json_decode($settings->toJson(), true, flags: JSON_THROW_ON_ERROR);
             $changed = array_keys(array_filter($after, fn ($value, $key) => $value !== ($before[$key] ?? null), ARRAY_FILTER_USE_BOTH));
             if ($changed) {
-                $subject = \Spatie\LaravelSettings\Models\SettingsProperty::where('group', $settings::group())->where('name', $changed[0])->firstOrFail();
-                \App\Models\Audit::recordEvent($subject, 'updated', \Illuminate\Support\Arr::only($before, $changed), \Illuminate\Support\Arr::only($after, $changed));
+                $subject = SettingsProperty::where('group', $settings::group())->where('name', $changed[0])->firstOrFail();
+                Audit::recordEvent($subject, 'updated', Arr::only($before, $changed), Arr::only($after, $changed));
             }
         });
         Notification::make()->success()->title('Configurações salvas')->send();
