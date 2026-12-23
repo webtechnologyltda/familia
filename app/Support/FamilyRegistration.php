@@ -58,7 +58,8 @@ class FamilyRegistration
             }
             $data['form_data'] = array_replace($previousForm, $data['form_data'] ?? []);
             $members = $data['form_data']['familiares'] ?? [];
-            if (empty($members) || blank($data['nome'] ?? $family->nome)) {
+            $incompleteTeam = ! $camp && $family->exists && isset($previousForm['respondido_em']) && empty($previousMembers);
+            if ((empty($members) && ! $incompleteTeam) || blank($data['nome'] ?? $family->nome)) {
                 throw ValidationException::withMessages(['data.nome' => 'Informe o sobrenome e pelo menos um integrante.']);
             }
             $family->fill($data);

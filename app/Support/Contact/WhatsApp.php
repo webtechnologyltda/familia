@@ -41,6 +41,7 @@ final class WhatsApp
         foreach ([
             ['telefone_contato', 'telefone_campista'],
             ['telefone_contato1', 'telefone_responsavel', 'telefone_reponsavel'],
+            ['telefone_contato2'],
         ] as $keys) {
             foreach ($keys as $key) {
                 $phone = $data[$key] ?? null;

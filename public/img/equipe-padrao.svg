@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <title>Família da equipe de trabalho</title>
+  <rect width="120" height="120" fill="#234b40"/>
+  <circle cx="60" cy="61" r="50" fill="#396554"/>
+  <path fill="#ffcb80" d="M60 29 49 19c-7-8 4-16 11-8 7-8 18 0 11 8Z"/>
+  <path fill="#132f2b" d="M9 66c8-10 2-27 12-37 10-11 32-7 33 13l5 22c-11 9-39 9-50 2Z"/>
+  <path fill="#f4dfb8" d="M6 105V89c0-17 10-27 28-27 13 0 22 6 26 16v27Z"/>
+  <path fill="#e6a474" d="M28 54h13v10a7 7 0 0 1-13 0Z"/>
+  <path fill="#fabf8e" d="M20 45c8-1 15-6 19-13 2 6 6 10 11 12v4a15 15 0 0 1-30 0Z"/>
+  <path fill="#a4c7aa" d="M60 105V78c4-11 13-16 26-16 18 0 28 10 28 27v16Z"/>
+  <path fill="#ba7656" d="M79 54h14v10a7 7 0 0 1-14 0Z"/>
+  <rect x="70" y="27" width="32" height="36" rx="16" fill="#da9369"/>
+  <path fill="#132f2b" d="M69 47V35c0-11 10-15 19-14 11 1 18 9 14 26l-5-11c-6 3-15 3-21-1Z"/>
+  <path fill="none" stroke="#477862" stroke-width="3" stroke-linecap="round" d="M20 87v16m80-16v16"/>
+  <path fill="#234b40" d="M31 112c0-19 12-29 29-29s29 10 29 29Z"/>
+  <path fill="#ed864a" d="M35 112c1-16 10-25 25-25s24 9 25 25Z"/>
+  <circle cx="60" cy="74" r="15" fill="#f3b47d"/>
+  <path fill="#132f2b" d="M44 76c-5-6-2-14 4-16 3-7 11-8 15-5 5-3 13 1 13 7 5 4 5 11 0 15l-3-8c-5 2-11 0-14-4-3 5-8 7-13 7Z"/>
+  <path fill="#fff1d9" d="m49 90 11 6 11-6-8 11 2 7h-10l2-7Z"/>
+</svg>

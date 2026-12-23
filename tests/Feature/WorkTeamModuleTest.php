@@ -2,14 +2,43 @@
 
 use App\Filament\Pages\GeneralSettingsPage;
 use App\Filament\Resources\EquipeTrabalhoResource;
+use App\Filament\Resources\EquipeTrabalhoResource\Pages\ListEquipeTrabalhos;
 use App\Filament\Resources\GrupoEquipeTrabalhos\GrupoEquipeTrabalhoResource;
+use App\Filament\Resources\LancamentoResource\LinkedRegistrations;
 use App\Livewire\EquipeTrabalhoForm;
+use App\Models\EquipeTrabalho;
 use App\Models\GrupoEquipeTrabalho;
 use App\Models\User;
 use App\Settings\GeneralSettings;
 use App\Support\RegistrationAccessGuard;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Spatie\Permission\Models\Role;
+
+it('shows the team illustration only until a family has an uploaded photo', function () {
+    Storage::fake('public');
+    $this->actingAs(User::factory()->create()->assignRole('Super Administrador'));
+    $family = EquipeTrabalho::create([
+        'nome' => 'Lima',
+        'form_data' => ['formacoes' => 'Sim', 'foto_drive' => 'https://drive.google.com/open?id=example'],
+    ]);
+    $view = EquipeTrabalhoResource::getUrl('view', ['record' => $family]);
+    $avatar = 'img/equipe-padrao.svg';
+
+    expect(public_path($avatar))->toBeFile();
+    Livewire::test(ListEquipeTrabalhos::class)->assertSee($avatar, false);
+    $this->get($view)->assertOk()->assertSee($avatar, false)->assertSeeText('Abrir foto no Google Drive');
+    expect(LinkedRegistrations::photoUrl($family))->toBe(asset($avatar))
+        ->and($family->refresh()->avatar_url)->toBeNull();
+
+    $photo = UploadedFile::fake()->image('familia.jpg')->store('foto-formulario', 'public');
+    $family->update(['avatar_url' => $photo]);
+
+    Livewire::test(ListEquipeTrabalhos::class)->assertSee(basename($photo), false)->assertDontSee($avatar, false);
+    $this->get($view)->assertOk()->assertSee(basename($photo), false)->assertDontSee($avatar, false);
+    expect(LinkedRegistrations::photoUrl($family))->toBe(Storage::disk('public')->url($photo));
+});
 
 it('disables team registrations and administration and restores the existing setup when reactivated', function () {
     $group = GrupoEquipeTrabalho::factory()->create();

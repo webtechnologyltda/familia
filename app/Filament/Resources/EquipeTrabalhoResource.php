@@ -15,6 +15,8 @@ use Filament\Tables\Table;
 
 class EquipeTrabalhoResource extends Resource
 {
+    public const string DEFAULT_AVATAR = 'img/equipe-padrao.svg';
+
     protected static ?string $recordTitleAttribute = 'nome';
 
     public static function canViewAny(): bool
@@ -36,7 +38,7 @@ class EquipeTrabalhoResource extends Resource
     {
         return $form
             ->schema(
-                EquipeTrabalhoForm::getFormUpdate(),
+                EquipeTrabalhoForm::getFormUpdate($form->getRecord()),
             );
     }
 

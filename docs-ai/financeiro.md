@@ -17,7 +17,7 @@ No painel, as ações disponíveis dependem das permissões da conta. Alteraçõ
 
 Para registrar várias movimentações independentes de uma vez, use **Registrar lançamentos em lote**. Revise os itens e os valores de cada operação antes de enviar o lote.
 
-Na edição, consulte **Já pago** e **Saldo em aberto** no início do formulário. Para um lançamento associado a uma inscrição, o cartão **Inscrição vinculada** identifica a ficha para os perfis autorizados. Use **Ver ficha da inscrição** para consultá-la em outra aba com a edição aberta.
+Na edição, consulte **Já pago** e **Saldo em aberto** no início do formulário. Para um lançamento associado a uma inscrição, o cartão **Inscrição vinculada** identifica a ficha para os perfis autorizados. Se aparecer a ilustração da equipe no lugar da foto, confira a família pelo código e pelo sobrenome. Use **Ver ficha da inscrição** para consultá-la em outra aba com a edição aberta.
 
 ## Como excluir vários lançamentos
 

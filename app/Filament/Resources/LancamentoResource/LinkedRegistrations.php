@@ -95,7 +95,7 @@ class LinkedRegistrations
     {
         $photo = $registration->avatar_url;
         if (blank($photo)) {
-            return null;
+            return $registration instanceof EquipeTrabalho ? asset(EquipeTrabalhoResource::DEFAULT_AVATAR) : null;
         }
 
         return Str::startsWith($photo, ['https://', 'http://'])

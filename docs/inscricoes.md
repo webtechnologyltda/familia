@@ -8,6 +8,8 @@ sources: ["app/Filament/Resources/CampistaResource.php", "app/Filament/Resources
 
 Abra **Gestão Acampamento → Famílias** para consultar as inscrições. As ações disponíveis dependem do seu perfil.
 
+Para conferir famílias que responderam ao formulário de voluntários, acesse [Equipe de trabalho e grupos](equipe.md).
+
 ## Localizar uma inscrição {#localizar-uma-inscricao}
 
 1. Na lista de **Famílias**, digite parte do sobrenome ou o número da coluna **Cód.** em **Pesquisar**.
